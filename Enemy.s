@@ -30,7 +30,7 @@ anim_timer: .res 1          ; game frames until the next animation frame
 
 enemy_flip:    .res 1 ;0 = facing right, $40 = facing left (OAM flip bit)
 
-enemy_health:   .res 1  ; enemy health
+enemy_health:   .res MAX_ENEMIES  ; enemy health
 
 .segment "RODATA"
 .include "RoomCollisionMaps.asm"

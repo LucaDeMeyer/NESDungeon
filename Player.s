@@ -40,6 +40,7 @@ fb_dx: .res 1    ; -1, 0, or +1
 fb_dy: .res 1
 fb_frame: .res 1
 fb_timer: .res 1
+fb_pending: .res 1   ; 1 = waiting for attack animation frame to spawn
 
 player_health:   .res 1  ; Player health
 
@@ -187,9 +188,11 @@ not_down:
     beq not_a
     lda gamepad_old
     and #PAD_A
-    bne not_a               ; If held from last frame, don't trigger again
-        
-        jsr Fireball_Attack
+    lda fb_active
+    bne not_a               ; Don't start a fireball if one is already flying
+        lda #1
+        sta player_state
+        sta fb_pending
 not_a:
 
     ;Check select to switch to switch level
@@ -299,6 +302,16 @@ advance:
     sta anim_timer
     
     inc anim_frame
+    lda fb_pending                  ; check for firball queued?
+    beq check_wrap
+    lda anim_frame
+    cmp #2                          ; frame of fireball launch
+    bne check_wrap
+        lda #0
+        sta fb_pending              ; clear pending
+        jsr Fireball_Attack
+
+check_wrap:
     lda anim_frame
     cmp #4                          ; Did we reach frame 4?
     bcc write_tiles                 ; If not, continue normally
@@ -430,6 +443,7 @@ write_tiles:
 .proc fb_clear
     lda #0
     sta fb_active
+    sta fb_pending
     lda #255
     sta oam+FB_OAM
     rts
