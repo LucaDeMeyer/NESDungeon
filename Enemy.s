@@ -18,25 +18,33 @@ enemy_speed:        .res MAX_ENEMIES ;enemy speed (if enemies can have different
 enemy_direction_x:  .res MAX_ENEMIES ; X direction of the enemy movement 
 enemy_direction_y:  .res MAX_ENEMIES ; Y direction of the enemy movement 
 
-enemy_velocity_x: .res 1
-enemy_velocity_y: .res 1
+enemy_velocity_x: .res MAX_ENEMIES
+enemy_velocity_y: .res MAX_ENEMIES
 
-temppos_x:         .res 1
-temppos_y:         .res 1
-
-.segment "RODATA"
-.include "RoomCollisionMaps.asm"
-
+temppos_x:         .res MAX_ENEMIES
+temppos_y:         .res MAX_ENEMIES
 
 .segment "CODE"
 .proc init_enemy_room1
 
 
-    lda #$01
+    lda #$02
     sta current_enemies
 
     ; Enemy 0
     lda #100
+    sta enemy_x
+    sta enemy_y
+
+    lda #$01
+    sta enemy_velocity_x
+
+    lda #$01
+    sta enemy_velocity_y
+
+
+     ; Enemy 1
+    lda #150
     sta enemy_x
     sta enemy_y
 
@@ -104,10 +112,9 @@ temppos_y:         .res 1
 .endproc
 
 .segment "CODE"
-.segment "CODE"
 .proc update_enemy
     lda enemy_velocity_x,x
-    beq @check_vertical
+    beq check_vertical
     
     ; Apply movement first
     clc
@@ -116,11 +123,11 @@ temppos_y:         .res 1
     
     ; Now check if this new position is invalid
     lda enemy_velocity_x,x
-    bmi @moving_left
+    bmi moving_left
     
     ; Moving Right: Check front edge
     jsr Check_Right_Solid
-    bcc @check_vertical
+    bcc check_vertical
     
     ; Eject Left (Undo)
     lda enemy_x,x
@@ -128,15 +135,15 @@ temppos_y:         .res 1
     sbc enemy_velocity_x,x
     sta enemy_x,x
     
-    ; Stop/Reverse Enemy
-    lda #0
-    sta enemy_velocity_x,x
-    jmp @check_vertical
+    
+    ; Reverse direction
+    jsr reverse_x
+    jmp check_vertical
 
-@moving_left:
+moving_left:
     ; Moving Left: Check front edge
     jsr Check_Left_Solid
-    bcc @check_vertical
+    bcc check_vertical
     
     ; Eject Right (Undo)
     lda enemy_x,x
@@ -144,13 +151,13 @@ temppos_y:         .res 1
     adc #1 ; assuming speed is 1, or replace with an absolute speed variable
     sta enemy_x,x
     
-    ; Stop/Reverse Enemy
-    lda #0
-    sta enemy_velocity_x,x
+    
+    ; Reverse direction
+    jsr reverse_x
 
-@check_vertical:
+check_vertical:
     lda enemy_velocity_y,x
-    beq @draw_enemy
+    beq draw_enemy
     
     ; Apply movement first
     clc
@@ -159,11 +166,11 @@ temppos_y:         .res 1
     
     ; Now check if this new position is invalid
     lda enemy_velocity_y,x
-    bmi @moving_up
+    bmi moving_up
     
     ; Moving Down: Check bottom edge
     jsr Check_Down_Solid
-    bcc @draw_enemy
+    bcc draw_enemy
     
     ; Eject Up (Undo)
     lda enemy_y,x
@@ -172,13 +179,13 @@ temppos_y:         .res 1
     sta enemy_y,x
     
     ; Reverse direction
-    jsr @reverse_y
-    jmp @draw_enemy
+    jsr reverse_y
+    jmp draw_enemy
 
-@moving_up:
+moving_up:
     ; Moving Up: Check top edge
     jsr Check_Up_Solid
-    bcc @draw_enemy
+    bcc draw_enemy
     
     ; Eject Down (Undo)
     lda enemy_y,x
@@ -187,22 +194,31 @@ temppos_y:         .res 1
     sta enemy_y,x
     
     ; Reverse direction
-    jsr @reverse_y
+    jsr reverse_y
 
-@draw_enemy:
+draw_enemy:
     ; Update sprite position and tiles
     jsr Update_Enemy_Position
     jsr write_enemy1_tiles
     rts
 
-@reverse_y:
+reverse_y:
     lda enemy_velocity_y,x
     eor #$FF
     clc
     adc #1
     sta enemy_velocity_y,x
     rts
+
+reverse_x:
+    lda enemy_velocity_x,x
+    eor #$FF
+    clc
+    adc #1
+    sta enemy_velocity_x,x
+    rts
 .endproc
+
 
 .proc Check_Right_Solid
     ; Top-Right Corner
@@ -286,7 +302,4 @@ temppos_y:         .res 1
 @blocked:
     rts
 .endproc
-
-
-
 
