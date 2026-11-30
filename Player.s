@@ -5,6 +5,7 @@
 .include "Player.inc"
 .import Set_Collison_Map
 .import Check_Solid_Tile
+.import update_room_hud
 
 .segment "ZEROPAGE"
 player_x:       .res 1 ;player X pos
@@ -218,6 +219,7 @@ load_level:
     sta nam_ptr+1
     jsr Set_Collison_Map
     jsr load_new_screen
+    jsr update_room_hud
     ; HUD update -> for later :)
 not_select:
 

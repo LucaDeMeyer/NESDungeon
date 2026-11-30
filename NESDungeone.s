@@ -6,7 +6,8 @@
 .include "Player.inc"
 .include "Enemy.inc"
  
-.export main   
+.export main
+.export update_room_hud
 ;*****************************************************************
 ; Import both the background and sprite character sets
 ;*****************************************************************
@@ -55,8 +56,6 @@ paletteloop:
 
 	; get the screen to render
 	jsr ppu_update
-
-	
 
 mainloop:
 	; skip reading controls if and change has not been drawn
