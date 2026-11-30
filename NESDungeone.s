@@ -72,6 +72,7 @@ mainloop:
         jmp done
 playing:
         jsr update_player
+        ldx #0
 		jsr update_enemy
 done:
     lda #1
