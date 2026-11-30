@@ -104,29 +104,189 @@ temppos_y:         .res 1
 .endproc
 
 .segment "CODE"
+.segment "CODE"
 .proc update_enemy
+    lda enemy_velocity_x,x
+    beq @check_vertical
+    
+    ; Apply movement first
+    clc
+    adc enemy_x,x
+    sta enemy_x,x
+    
+    ; Now check if this new position is invalid
+    lda enemy_velocity_x,x
+    bmi @moving_left
+    
+    ; Moving Right: Check front edge
+    jsr Check_Right_Solid
+    bcc @check_vertical
+    
+    ; Eject Left (Undo)
+    lda enemy_x,x
+    sec
+    sbc enemy_velocity_x,x
+    sta enemy_x,x
+    
+    ; Stop/Reverse Enemy
+    lda #0
+    sta enemy_velocity_x,x
+    jmp @check_vertical
 
- 
-move_enemy:
-    ;update logical position
+@moving_left:
+    ; Moving Left: Check front edge
+    jsr Check_Left_Solid
+    bcc @check_vertical
+    
+    ; Eject Right (Undo)
     lda enemy_x,x
     clc
-    adc enemy_velocity_x,x 
+    adc #1 ; assuming speed is 1, or replace with an absolute speed variable
     sta enemy_x,x
+    
+    ; Stop/Reverse Enemy
+    lda #0
+    sta enemy_velocity_x,x
 
-    lda enemy_y,x
+@check_vertical:
+    lda enemy_velocity_y,x
+    beq @draw_enemy
+    
+    ; Apply movement first
     clc
-    adc enemy_velocity_y,x
+    adc enemy_y,x
     sta enemy_y,x
     
-    ;update sprite position
+    ; Now check if this new position is invalid
+    lda enemy_velocity_y,x
+    bmi @moving_up
+    
+    ; Moving Down: Check bottom edge
+    jsr Check_Down_Solid
+    bcc @draw_enemy
+    
+    ; Eject Up (Undo)
+    lda enemy_y,x
+    sec
+    sbc enemy_velocity_y,x
+    sta enemy_y,x
+    
+    ; Reverse direction
+    jsr @reverse_y
+    jmp @draw_enemy
+
+@moving_up:
+    ; Moving Up: Check top edge
+    jsr Check_Up_Solid
+    bcc @draw_enemy
+    
+    ; Eject Down (Undo)
+    lda enemy_y,x
+    sec
+    sbc enemy_velocity_y,x ; velocity is negative, so subtracting moves it down
+    sta enemy_y,x
+    
+    ; Reverse direction
+    jsr @reverse_y
+
+@draw_enemy:
+    ; Update sprite position and tiles
     jsr Update_Enemy_Position
-
     jsr write_enemy1_tiles
+    rts
 
-
+@reverse_y:
+    lda enemy_velocity_y,x
+    eor #$FF
+    clc
+    adc #1
+    sta enemy_velocity_y,x
     rts
 .endproc
+
+.proc Check_Right_Solid
+    ; Top-Right Corner
+    lda enemy_x,x
+    clc
+    adc #15             ; A = X coordinate
+    ldy enemy_y,x       ; Y = Y coordinate
+    jsr Check_Solid_Tile
+    bcs @blocked
+
+    ; Bottom-Right Corner
+    lda enemy_x,x
+    clc
+    adc #15             ; A = X coordinate
+    lda enemy_y,x
+    clc
+    adc #15
+    tay                 ; Y = Y coordinate
+    lda enemy_x,x
+    clc
+    adc #15             ; Restore A
+    jsr Check_Solid_Tile
+@blocked:
+    rts
+.endproc
+
+.proc Check_Left_Solid
+    ; Top-Left Corner
+    lda enemy_x,x       ; A = X coordinate
+    ldy enemy_y,x       ; Y = Y coordinate
+    jsr Check_Solid_Tile
+    bcs @blocked
+
+    ; Bottom-Left Corner
+    lda enemy_y,x
+    clc
+    adc #15
+    tay                 ; Y = Y coordinate
+    lda enemy_x,x       ; A = X coordinate
+    jsr Check_Solid_Tile
+@blocked:
+    rts
+.endproc
+
+.proc Check_Up_Solid
+    ; Top-Left Corner
+    lda enemy_x,x       ; A = X coordinate
+    ldy enemy_y,x       ; Y = Y coordinate
+    jsr Check_Solid_Tile
+    bcs @blocked
+
+    ; Top-Right Corner
+    lda enemy_x,x
+    clc
+    adc #15             ; A = X coordinate
+    ldy enemy_y,x       ; Y = Y coordinate
+    jsr Check_Solid_Tile
+@blocked:
+    rts
+.endproc
+
+.proc Check_Down_Solid
+    ; Bottom-Left Corner
+    lda enemy_y,x
+    clc
+    adc #15
+    tay                 ; Y = Y coordinate
+    lda enemy_x,x       ; A = X coordinate
+    jsr Check_Solid_Tile
+    bcs @blocked
+
+    ; Bottom-Right Corner
+    lda enemy_y,x
+    clc
+    adc #15
+    tay                 ; Y = Y coordinate
+    lda enemy_x,x
+    clc
+    adc #15             ; A = X coordinate
+    jsr Check_Solid_Tile
+@blocked:
+    rts
+.endproc
+
 
 
 

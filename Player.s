@@ -547,114 +547,128 @@ write_tiles:
     rts
 .endproc
 
-; Checks top-right (X+15, Y) and bottom-right (X+15, Y+15)
+; Checks top-right (X+15, Y), middle-right (X+15, Y+7), and bottom-right (X+15, Y+15)
 .segment "CODE"
 .proc Check_Right_Solid
-    lda player_x ; top-right
+    ; 1. Check top-right
+    lda player_x
     clc
-    adc #15
-    sta x_check
-
-    lda player_y
-    sta y_check
+    adc #15             ; A = X coordinate
+    ldy player_y        ; Y = Y coordinate
     jsr Check_Solid_Tile
     bcs blocked
 
-    lda player_y ; middle check
+    ; 2. Check middle-right
+    lda player_y
     clc
     adc #7
-    sta y_check
+    tay                 ; Y = Y coordinate
+    lda player_x
+    clc
+    adc #15             ; A = X coordinate
     jsr Check_Solid_Tile
     bcs blocked
 
-    lda player_y ;bottom-right
+    ; 3. Check bottom-right
+    lda player_y
     clc
     adc #15
-    sta y_check
+    tay                 ; Y = Y coordinate
+    lda player_x
+    clc
+    adc #15             ; A = X coordinate
     jsr Check_Solid_Tile
 blocked:
     rts
 .endproc
 
-; Checks top-left (X, Y) and bottom-left (X, Y+15)
+; Checks top-left (X, Y), middle-left (X, Y+7), and bottom-left (X, Y+15)
 .segment "CODE"
 .proc Check_Left_Solid
-    lda player_x ; top-left
-    sta x_check
-
-    lda player_y
-    sta y_check
+    ; 1. Check top-left
+    lda player_x        ; A = X coordinate
+    ldy player_y        ; Y = Y coordinate
     jsr Check_Solid_Tile
     bcs blocked
 
+    ; 2. Check middle-left
     lda player_y
     clc
     adc #7
-    sta y_check
+    tay                 ; Y = Y coordinate
+    lda player_x        ; A = X coordinate
     jsr Check_Solid_Tile
     bcs blocked
 
-    lda player_y ; bottom-left
+    ; 3. Check bottom-left
+    lda player_y
     clc
     adc #15
-    sta y_check
+    tay                 ; Y = Y coordinate
+    lda player_x        ; A = X coordinate
     jsr Check_Solid_Tile
 blocked:
     rts
 .endproc
 
-; Checks top-left (X, Y) and top-right (X+15, Y)
+; Checks top-left (X, Y), top-middle (X+7, Y), and top-right (X+15, Y)
 .segment "CODE"
 .proc Check_Up_Solid
-    lda player_y ; top-left
-    sta y_check
+    ; 1. Check top-left
+    lda player_x        ; A = X coordinate
+    ldy player_y        ; Y = Y coordinate
+    jsr Check_Solid_Tile
+    bcs blocked
 
+    ; 2. Check top-middle
     lda player_x
-    sta x_check
+    clc
+    adc #7              ; A = X coordinate
+    ldy player_y        ; Y = Y coordinate
     jsr Check_Solid_Tile
     bcs blocked
 
-    lda player_x ; middle check
+    ; 3. Check top-right
+    lda player_x
     clc
-    adc #7
-    sta x_check
+    adc #15             ; A = X coordinate
+    ldy player_y        ; Y = Y coordinate
     jsr Check_Solid_Tile
-    bcs blocked
-
-    lda player_x ; top-right
-    clc
-    adc #15
-    sta x_check
-    jsr Check_Solid_Tile
-    bcs blocked
 blocked:
     rts
 .endproc
 
-; Checks bottom-left (X, Y+15) and bottom-right (X+15, Y+15)
+; Checks bottom-left (X, Y+15), bottom-middle (X+7, Y+15), and bottom-right (X+15, Y+15)
 .segment "CODE"
 .proc Check_Down_Solid
-    lda player_y ; bottom-left
+    ; 1. Check bottom-left
+    lda player_y
     clc
     adc #15
-    sta y_check
+    tay                 ; Y = Y coordinate
+    lda player_x        ; A = X coordinate
+    jsr Check_Solid_Tile
+    bcs blocked
 
+    ; 2. Check bottom-middle
+    lda player_y
+    clc
+    adc #15
+    tay                 ; Y = Y coordinate
     lda player_x
-    sta x_check
-    jsr Check_Solid_Tile
-    bcs blocked
-
-    lda player_x ; middle check
     clc
-    adc #7
-    sta x_check
+    adc #7              ; A = X coordinate
     jsr Check_Solid_Tile
     bcs blocked
 
-    lda player_x ; bottom-right
+    ; 3. Check bottom-right
+    lda player_y
     clc
     adc #15
-    sta x_check
+    tay                 ; Y = Y coordinate
+    lda player_x
+    clc
+    adc #15             ; A = X coordinate
     jsr Check_Solid_Tile
 blocked:
     rts
