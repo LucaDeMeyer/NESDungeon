@@ -28,35 +28,32 @@ col_addr:       .res 2 ;address of the current tile
 
 .segment "CODE"
 .proc Check_Solid_Tile
-    ; EXPECTS: 
-    ; A = X coordinate to check
-    ; Y = Y coordinate to check
 
-    pha                 ; Push X coordinate to stack safely
+    pha                 ; Push X coordinate to stack to stop invalidating collisions
     
-    ; Calculate (Y / 8) * 32
-    tya                 ; Move Y coordinate to A
+    ; Calculate (Y / 8) * 32 for 
+    tya                 ; Move Y coordinate to A register
     and #$F8            ; Round down to multiple of 8
     sta col_addr
     lda #0
-    sta col_addr+1
+    sta col_addr+1      ; Clear the high byte
 
-    asl col_addr        ; * 2
-    rol col_addr+1      
-    asl col_addr        ; * 4
-    rol col_addr+1 
+    asl col_addr        ;Shift the low byte left by 1 bit old bit 7 moves into the Carry flag
+    rol col_addr+1      ; Rotate the high byte left by 1 bit pulling spilled Carry bit into bit 0. Both of these actions multiplied the address by two
+    asl col_addr        ; Do this again to multiply by 4
+    rol col_addr+1
 
-    ; Add (X / 8) to col_addr
+    ; Add (temp_x / 8) to col_addr
     pla                 ; Pull original X coordinate back from stack
-    lsr A               ; / 2
-    lsr A               ; / 4
-    lsr A               ; / 8
+    lsr A               ; Shift right 1 bit divides X by 2
+    lsr A               ; Shift right 1 bit divides X by 4
+    lsr A               ; Shift right 1 bit divides X by 8
     clc
-    adc col_addr        
+    adc col_addr        ; Add the tile column (A) to the low byte of col_addr
     sta col_addr
     lda col_addr+1
-    adc #0              
-    sta col_addr+1      
+    adc #0              ; Add 0 + the Carry flag if low byte overflowed past 255 this increments high byte by 1
+    sta col_addr+1      ; Save the updated high byte back into col_addr+
 
     ; Add base pointer to get final ROM address
     lda col_addr

@@ -448,6 +448,7 @@ write_tiles:
     sta oam+FB_OAM
     rts
 .endproc
+
 .proc update_fireball
     lda fb_active
     bne :+
@@ -499,9 +500,7 @@ write_tiles:
     sta fb_y
 @hit:
     lda fb_x
-    sta x_check
-    lda fb_y
-    sta y_check
+    ldy fb_y
     lda fb_dx
     beq @y_edge
     bmi @hit_y
@@ -509,20 +508,18 @@ write_tiles:
     clc
     adc #7
     bcs @despawn
-    sta x_check
 @hit_y:
     jsr Check_Solid_Tile
     bcs @despawn
 @y_edge:
-    lda fb_y
-    sta y_check
+    ldy fb_y
     lda fb_dy
     beq @draw
     bmi @check_y
     lda fb_y
     clc
     adc #7
-    sta y_check
+    tya
 @check_y:
     jsr Check_Solid_Tile
     bcs @despawn
