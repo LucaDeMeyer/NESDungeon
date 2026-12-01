@@ -6,10 +6,17 @@
 .include "Player.inc"
 .export Set_Collison_Map
 .export Check_Solid_Tile
+.exportzp door_open
+.export Check_Door_Tile
+
+
+TILE_DOOR = 2
+
 
 .segment "ZEROPAGE"
 col_ptr:        .res 2 ;current collison map
 col_addr:       .res 2 ;address of the current tile
+door_open: .res 1
 
 .segment "RODATA"
 .include "RoomCollisionMaps.asm"
@@ -65,12 +72,26 @@ col_addr:       .res 2 ;address of the current tile
     sta col_addr+1    
 
     ; Read the tile byte
-    ldy #0
+      ldy #0
     lda (col_addr), y
     beq walkable
-        sec             ; Set carry flag = Solid wall
-        rts
+    cmp #TILE_DOOR
+    bne solid
+    lda door_open           ; door tile: solid only while closed
+    bne walkable
+solid:
+    sec
+    rts
 walkable:
-    clc                 ; Clear carry flag = Walkable
+    clc
+    rts
+.endproc
+
+; A = X pixel, Y = Y pixel. Carry set if that tile is a door tile.
+.proc Check_Door_Tile
+    jsr Check_Solid_Tile    ; leaves col_addr pointing at the tile
+    ldy #0
+    lda (col_addr), y
+    cmp #TILE_DOOR
     rts
 .endproc

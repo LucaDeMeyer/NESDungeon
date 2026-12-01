@@ -6,6 +6,10 @@
 .import Set_Collison_Map
 .import Check_Solid_Tile
 .import update_room_hud
+.import Check_Door_Tile
+.importzp door_open
+
+.export open_door
 
 .segment "ZEROPAGE"
 player_x:       .res 1 ;player X pos
@@ -102,8 +106,15 @@ frame_br: .byte $11, $13, $15, $17,   $31, $33, $35, $37,   $51, $53, $55, $57
 ;Move and draw the player 
 .proc update_player
     jsr check_input 
+    jsr check_door_exit
     jsr update_fireball
     jsr Update_sprite
+
+    lda gamepad
+    and #PAD_B
+    beq :+
+    jsr open_door
+:
     rts
 .endproc
 
@@ -670,5 +681,70 @@ blocked:
     adc #15             ; A = X coordinate
     jsr Check_Solid_Tile
 blocked:
+    rts
+.endproc
+
+
+.proc next_level
+    jsr fb_clear
+    inc current_level
+    lda current_level
+    cmp #NUM_LEVELS
+    bcc :+
+        lda #0
+        sta current_level
+:   tax
+    lda level_table_lo, x
+    sta nam_ptr
+    lda level_table_hi, x
+    sta nam_ptr+1
+    lda #0
+    sta door_open
+    lda spawn_x, x
+    sta player_x
+    lda spawn_y, x
+    sta player_y
+    jsr Set_Collison_Map
+    jsr load_new_screen
+    jsr update_room_hud
+    rts
+.endproc
+
+.proc open_door
+    lda door_open
+    bne done
+    lda #1
+    sta door_open
+    jsr ppu_off
+    ldx current_level
+    lda PPU_STATUS
+    lda #$20
+    sta PPU_VRAM_ADDRESS2
+    lda door_col, x
+    clc
+    adc #$20                ; +32 = row 1 (row 0 is the HUD)
+    sta PPU_VRAM_ADDRESS2
+    ldx #DOOR_WIDTH
+    lda #DOOR_OPEN_TILE
+tile:
+    sta PPU_VRAM_IO
+    dex
+    bne tile
+    jsr ppu_update
+done:
+    rts
+.endproc
+
+.proc check_door_exit
+    lda door_open
+    beq done
+    ldy player_y            ; top edge: enters row 1 once y < 16
+    lda player_x
+    clc
+    adc #8                  ; horizontal centre
+    jsr Check_Door_Tile
+    bcc done
+    jsr next_level
+done:
     rts
 .endproc

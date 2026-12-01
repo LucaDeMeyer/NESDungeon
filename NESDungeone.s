@@ -123,6 +123,8 @@ screen_loop:
     jsr load_new_screen     ; turns the screen off, loads Level 1, turns it back on
 	jsr init_hud  
 
+    lda #0
+    sta door_open
     jsr init_player
 	jsr init_enemy_room1
 
@@ -233,6 +235,9 @@ level_table_lo:
 level_table_hi:
 	.byte >default_nametable, >screen2_nametable
 
+door_col:  .byte 22, 14     ; leftmost door column per level (rows 0-1)
+spawn_x:   .byte 40, 40
+spawn_y:   .byte 200, 200
 
 ; 	; now move the bat if left or right pressed
 ;  	lda gamepad
