@@ -715,6 +715,12 @@ blocked:
     bne done
     lda #1
     sta door_open
+    jsr draw_open_door
+done:
+    rts
+.endproc
+
+.proc draw_open_door
     jsr ppu_off
     ldx current_level
     lda PPU_STATUS
@@ -722,7 +728,7 @@ blocked:
     sta PPU_VRAM_ADDRESS2
     lda door_col, x
     clc
-    adc #$20                ; +32 = row 1 (row 0 is the HUD)
+    adc #$20                ; row 1
     sta PPU_VRAM_ADDRESS2
     ldx #DOOR_WIDTH
     lda #DOOR_OPEN_TILE
@@ -731,7 +737,6 @@ tile:
     dex
     bne tile
     jsr ppu_update
-done:
     rts
 .endproc
 

@@ -22,6 +22,7 @@ room:      .res 2 		;[0]=tens [1]=ones
 
 STATE_TITLE   = 0
 STATE_PLAYING = 1
+STATE_PAUSED  = 2
 
 .segment "TILES"
 .incbin "main.chr"
@@ -64,15 +65,26 @@ mainloop:
 	bne mainloop
 	; read the gamepad
 	jsr gamepad_poll
-	 lda game_state
-    cmp #STATE_TITLE
-    bne playing
-        jsr update_title
-        jmp done
+	lda game_state
+	cmp #STATE_TITLE
+	bne not_title
+		jsr update_title
+		jmp done
+not_title:
+	cmp #STATE_PAUSED
+	bne playing
+		jsr update_pause
+		jmp done
 playing:
-        jsr update_player
-        ldx #0
-		jsr update_enemy
+	lda gamepad
+	and #PAD_SELECT
+	beq run_game
+		jsr pause_game
+		jmp done
+run_game:
+	jsr update_player
+	ldx #0
+	jsr update_enemy
 done:
     lda #1
     sta nmi_ready
@@ -88,6 +100,57 @@ not_pressed:
     rts
 .endproc
 
+
+.proc pause_game
+    ; hide every sprite so they don't draw over the pause screen
+    ldx #0
+    lda #$FF
+hide_sprites:
+    sta oam, x
+    inx
+    inx
+    inx
+    inx
+    bne hide_sprites
+
+    lda #<pauseScreen
+    sta nam_ptr
+    lda #>pauseScreen
+    sta nam_ptr+1
+    jsr load_new_screen
+
+    lda #STATE_PAUSED
+    sta game_state
+    rts
+.endproc
+
+.proc update_pause
+    lda gamepad
+    and #PAD_START
+    beq not_start
+        jsr resume_game
+not_start:
+    rts
+.endproc
+
+.proc resume_game
+    ldx current_level
+    lda level_table_lo, x
+    sta nam_ptr
+    lda level_table_hi, x
+    sta nam_ptr+1
+    jsr load_new_screen
+
+    lda door_open           ; the reload put the closed door art back
+    beq door_closed
+        jsr draw_open_door
+door_closed:
+    lda #1
+    sta hud_dirty           ; redraw the HUD row over the reloaded tiles
+    lda #STATE_PLAYING
+    sta game_state
+    rts
+.endproc
 
 .segment "CODE"
 .proc load_new_screen
@@ -227,6 +290,8 @@ default_nametable:
 .incbin "Level1.nam"
 screen2_nametable:
 .incbin "Level2.nam"
+pauseScreen:
+.incbin "pauseScreen.nam"
 
 NUM_LEVELS = 2 
 
