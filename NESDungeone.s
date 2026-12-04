@@ -290,19 +290,21 @@ default_nametable:
 .incbin "Level1.nam"
 screen2_nametable:
 .incbin "Level2.nam"
+screen3_nametable:
+.incbin "Level3.nam"
 pauseScreen:
 .incbin "pauseScreen.nam"
 
-NUM_LEVELS = 2 
+NUM_LEVELS = 3 
 
 level_table_lo:
-	.byte <default_nametable, <screen2_nametable
+	.byte <default_nametable, <screen2_nametable, <screen3_nametable
 level_table_hi:
-	.byte >default_nametable, >screen2_nametable
+	.byte >default_nametable, >screen2_nametable, >screen3_nametable
 
-door_col:  .byte 22, 14     ; leftmost door column per level (rows 0-1)
-spawn_x:   .byte 40, 40
-spawn_y:   .byte 200, 200
+door_col:  .byte 22, 14, 19    ; leftmost door column per level (rows 0-1)
+spawn_x:   .byte 40, 40, 40
+spawn_y:   .byte 200, 200, 200
 
 ; 	; now move the bat if left or right pressed
 ;  	lda gamepad
