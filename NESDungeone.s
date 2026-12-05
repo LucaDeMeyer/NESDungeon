@@ -84,7 +84,13 @@ playing:
 run_game:
 	jsr update_player
 	ldx #0
-	jsr update_enemy
+enemy_loop:
+    cpx current_enemies
+    beq done
+
+    jsr update_enemy
+    inx
+    jmp enemy_loop
 done:
     lda #1
     sta nmi_ready

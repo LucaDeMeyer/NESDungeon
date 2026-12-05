@@ -28,7 +28,7 @@ temppos_y:         .res MAX_ENEMIES
 .proc init_enemy_room1
 
 
-    lda #$02
+    lda #$03
     sta current_enemies
 
     ; Enemy 0
@@ -45,21 +45,41 @@ temppos_y:         .res MAX_ENEMIES
 
      ; Enemy 1
     lda #150
-    sta enemy_x
-    sta enemy_y
+    sta enemy_x+1
+    sta enemy_y+1
 
     lda #$00
-    sta enemy_velocity_x
+    sta enemy_velocity_x+1
 
     lda #$01
-    sta enemy_velocity_y
+    sta enemy_velocity_y+1
 
-    ;jsr Set_Collison_Map
+         ; Enemy 1
+    lda #150
+    sta enemy_x+2
+    sta enemy_y+2
+
+    lda #$01
+    sta enemy_velocity_x+2
+
+    lda #$00
+    sta enemy_velocity_y+2
 
     rts
 .endproc
 
 .proc Update_Enemy_Position
+
+    ; Calculate OAM offset: 16 + (enemy index * 16)
+    txa
+    asl
+    asl
+    asl
+    asl
+    clc
+    adc #16
+    tay  
+
 
     ; Store enemy Y position
     lda enemy_y,x
@@ -71,42 +91,52 @@ temppos_y:         .res MAX_ENEMIES
 
     ; Update Y coordinates (4 sprites)
     lda temppos_y
-    sta oam+16
-    sta oam+20
+    sta oam,y
+    sta oam+4,y
 
     clc
     adc #8
-    sta oam+24
-    sta oam+28
+    sta oam+8,y
+    sta oam+12,y
 
     ; Update X coordinates (4 sprites)
     lda temppos_x
-    sta oam+19
-    sta oam+27
+    sta oam+3,y
+    sta oam+11,y
 
     clc
     adc #8
-    sta oam+23
-    sta oam+31
+    sta oam+7,y
+    sta oam+15,y
 
     rts
 .endproc
 
 
 .segment "CODE"
-.proc write_enemy1_tiles
+.proc write_enemy_tiles
+
+    ; Calculate OAM offset
+    txa
+    asl
+    asl
+    asl
+    asl
+    clc
+    adc #16
+    tay
 
     lda #$00
-    sta oam+17       ; top-left
+    sta oam+1,y    ; top-left
 
     lda #$01
-    sta oam+21       ; top-right
+    sta oam+5,y    ; top-right
 
     lda #$10
-    sta oam+25       ; bottom-left
+    sta oam+9,y     ; bottom-left
 
     lda #$11
-    sta oam+29       ; bottom-right
+    sta oam+13,y   ; bottom-right
 
     rts
 .endproc
@@ -199,7 +229,7 @@ moving_up:
 draw_enemy:
     ; Update sprite position and tiles
     jsr Update_Enemy_Position
-    jsr write_enemy1_tiles
+    jsr write_enemy_tiles
     rts
 
 reverse_y:
