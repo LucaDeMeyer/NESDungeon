@@ -30,7 +30,7 @@ ANIM_ATTACK = 8
 FB_SPEED = 2
 FB_ANIM_DELAY = 4
 FB_TILE = $60
-FB_OAM  = 32
+FB_OAM  = 16 + 4 * 16
 
 player_state:   .res 1  ; 0 = Normal, 1 = Attacking
 
@@ -45,6 +45,7 @@ fb_dx: .res 1    ; -1, 0, or +1
 fb_dy: .res 1
 fb_frame: .res 1
 fb_timer: .res 1
+fb_step: .res 1
 fb_pending: .res 1   ; 1 = waiting for attack animation frame to spawn
 
 player_health:   .res 1  ; Player health
@@ -478,22 +479,30 @@ write_tiles:
     and #3
     sta fb_frame
 @move:
-    lda fb_dx
+     lda fb_dx
     beq @move_y
+    lda fb_dy
+    beq @move_x
+    lda fb_step
+    eor #1
+    sta fb_step
+    bne @move_y
+@move_x:
+    lda fb_dx
     bmi @move_left
     lda fb_x
     clc
     adc #FB_SPEED
     bcs @despawn
     sta fb_x
-    jmp @move_y
+    jmp @hit
 @move_left:
     lda fb_x
     cmp #FB_SPEED
     bcc @despawn
-    sec
     sbc #FB_SPEED
     sta fb_x
+    jmp @hit
 @move_y:
     lda fb_dy
     beq @hit
@@ -508,32 +517,37 @@ write_tiles:
     lda fb_y
     cmp #FB_SPEED
     bcc @despawn
-    sec
     sbc #FB_SPEED
     sta fb_y
 @hit:
-    lda fb_x
     ldy fb_y
     lda fb_dx
     beq @y_edge
-    bmi @hit_y
+    bmi @hit_left
     lda fb_x
     clc
     adc #7
     bcs @despawn
+    jmp @hit_y
+@hit_left:
+    lda fb_x
 @hit_y:
     jsr Check_Solid_Tile
     bcs @despawn
 @y_edge:
-    ldy fb_y
     lda fb_dy
     beq @draw
-    bmi @check_y
+    bmi @check_up
     lda fb_y
     clc
     adc #7
-    tya
+    bcs @despawn
+    tay
+    jmp @check_y
+@check_up:
+    ldy fb_y
 @check_y:
+    lda fb_x
     jsr Check_Solid_Tile
     bcs @despawn
 @draw:
