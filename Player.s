@@ -448,6 +448,8 @@ write_tiles:
 @spawn:
     lda #1
     sta fb_active
+    lda #SFX_FIREBALL ;play sfx
+    jsr play_sfx
     lda #0
     sta fb_frame
     sta fb_timer
@@ -728,6 +730,8 @@ blocked:
     jsr Set_Collison_Map        ; rebuild the collision map for the new level
     jsr load_new_screen         ; draw the new level's screen
     jsr update_room_hud         ; refresh the room/level HUD
+    lda #SFX_LEVEL_SWITCH       ;play sfx
+    jsr play_sfx
     rts
 .endproc
 

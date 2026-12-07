@@ -6,6 +6,25 @@
 .import main            ; defined in NESDungeone.s, jumped to by reset
 
 ;*****************************************************************
+; Define audio engine
+;*****************************************************************
+
+FAMISTUDIO_CFG_EXTERNAL = 1
+FAMISTUDIO_CFG_SFX_SUPPORT = 1
+FAMISTUDIO_CFG_SFX_STREAMS = 2
+.define FAMISTUDIO_CA65_ZP_SEGMENT   ZEROPAGE
+.define FAMISTUDIO_CA65_RAM_SEGMENT  BSS
+.define FAMISTUDIO_CA65_CODE_SEGMENT CODE
+FAMISTUDIO_CFG_PAL_SUPPORT  = 1
+.include "famistudio_ca65.inc"
+
+.proc play_sfx
+	ldx #0 ;select channel
+	jsr famistudio_sfx_play
+	rts
+.endproc
+
+;*****************************************************************
 ; Define NES cartridge Header
 ;*****************************************************************
 
@@ -237,6 +256,8 @@ no_hud:
 	stx nmi_ready
 
 ppu_update_end:
+	;update audio independently
+	jsr famistudio_update
 
 	; restore registers and return
 	pla

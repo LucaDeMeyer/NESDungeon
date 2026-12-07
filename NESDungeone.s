@@ -34,6 +34,16 @@ STATE_PAUSED  = 2
 .proc main
 	; main application - rendering is currently off
 
+    ; intialize audio engine
+    lda #0  ;region seclect
+    ldx #<sounds ;dummy music pointer
+    ldy #>sounds
+    jsr famistudio_init
+
+    ldx #<sounds
+    ldy #>sounds
+    jsr famistudio_sfx_init
+
 	; initialize palette table
 	ldx #0
 paletteloop:

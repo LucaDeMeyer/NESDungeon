@@ -36,6 +36,11 @@ PAD_L      = $40
 PAD_R      = $80
 
 DIGIT_BASE = $C2   
+;audio
+SFX_FIREBALL = 0
+SFX_SCORE = 1
+SFX_LEVEL_SWITCH = 2
+
 ;*****************************************************************
 ; Shared symbols defined in NESLib.s
 ; (.global = "export it if defined in this file, otherwise import it")
@@ -48,5 +53,9 @@ DIGIT_BASE = $C2
 .globalzp nam_ptr, current_level, NUM_LEVELS, hud_dirty, score, room
 .global level_table_lo, level_table_hi, load_new_screen
 .globalzp x_check, y_check
+;audio
+.global play_sfx
+.global sounds
+.global famistudio_init, famistudio_sfx_init, famistudio_sfx_play, famistudio_update
 
 .endif
