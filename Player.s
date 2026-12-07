@@ -12,7 +12,7 @@
 
 
 .export open_door
-
+.export draw_hearts
 .segment "ZEROPAGE"
 player_x:       .res 1 ;player X pos
 player_y:       .res 1 ;player Y pos
@@ -33,6 +33,11 @@ FB_SPEED = 2
 FB_ANIM_DELAY = 4
 FB_TILE = $60
 FB_OAM  = 16 + 4 * 16
+
+HEART_TILE  = $B0
+HEART_EMPTY = $00
+HEART_COL   = 0          ; leftmost heart column in row 0
+MAX_HEALTH  = 3
 
 player_state:   .res 1  ; 0 = Normal, 1 = Attacking
 
@@ -120,9 +125,10 @@ frame_br: .byte $11, $13, $15, $17,   $31, $33, $35, $37,   $51, $53, $55, $57
     sta player_hit
 
     lda player_health
+    beq no_damage ; if health is already 0, don't subtract more
     sbc #1
     sta player_health
-
+    jsr draw_hearts 
 
 no_damage:
 
@@ -795,5 +801,30 @@ tile:
     bcc done                    ; not on the door -> no exit
     jsr next_level              ; player reached the open door -> next level
 done:
+    rts
+.endproc
+
+
+.proc draw_hearts
+    jsr ppu_off
+    lda PPU_STATUS           ; reset address latch
+    lda #$20
+    sta PPU_VRAM_ADDRESS2
+    lda #HEART_COL           ; row 0 -> low byte is just the column
+    sta PPU_VRAM_ADDRESS2
+
+    ldx #0                   ; heart index 0..2, left to right
+loop:
+    lda #HEART_EMPTY
+    cpx player_health
+    bcs write                ; index >= health -> empty tile
+    lda #HEART_TILE
+write:
+    sta PPU_VRAM_IO
+    inx
+    cpx #MAX_HEALTH
+    bne loop
+
+    jsr ppu_update
     rts
 .endproc

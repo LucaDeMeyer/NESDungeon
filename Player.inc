@@ -10,7 +10,7 @@ PLAYER_INC = 1
 ; --- door system ---
 .globalzp door_open           ; defined in CollisionChecks.s
 .global door_col, spawn_x, spawn_y   ; tables in NESDungeone.s
-.global open_door, draw_open_door               ; defined in Player.s (Enemy.s will call it later)
+.global open_door, draw_open_door, draw_hearts ; defined in Player.s (Enemy.s will call it later)
 .global Check_Door_Tile        ; defined in CollisionChecks.s
 
 DOOR_WIDTH     = 4
