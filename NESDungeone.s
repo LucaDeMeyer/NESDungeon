@@ -5,6 +5,8 @@
 .include "NESLib.inc"
 .include "Player.inc"
 .include "Enemy.inc"
+.import enemy_player_coll_check
+
  
 .export main
 .export update_room_hud
@@ -99,6 +101,9 @@ enemy_loop:
     beq done
 
     jsr update_enemy
+
+    jsr enemy_player_coll_check
+
     inx
     jmp enemy_loop
 done:

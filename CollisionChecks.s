@@ -4,10 +4,15 @@
 
 .include "NESLib.inc"
 .include "Player.inc"
+.include "Enemy.inc"
 .export Set_Collison_Map
 .export Check_Solid_Tile
 .exportzp door_open
 .export Check_Door_Tile
+.exportzp player_hit
+.export enemy_player_coll_check
+
+
 
 
 TILE_DOOR = 2
@@ -17,6 +22,8 @@ TILE_DOOR = 2
 col_ptr:        .res 2 ;current collison map
 col_addr:       .res 2 ;address of the current tile
 door_open: .res 1
+enemy_collision_state: .res MAX_ENEMIES
+player_hit: .res 1 
 
 .segment "RODATA"
 .include "RoomCollisionMaps.asm"
@@ -95,3 +102,92 @@ walkable:
     cmp #TILE_DOOR
     rts
 .endproc
+
+.proc enemy_player_coll_horiz ;using AABB
+    lda player_x
+    cmp enemy_x,x
+    bcc player_left
+
+    sec
+    sbc enemy_x,x
+    cmp #16
+    bcs no_collision
+
+    sec
+    rts
+
+player_left:
+    ; if player is to left, opposite difference
+    lda enemy_x,x
+    sec
+    sbc player_x
+    cmp #16
+    bcs no_collision
+
+    sec
+    rts
+
+no_collision:
+    clc 
+    rts
+
+.endproc
+
+.proc enemy_player_coll_vert ;using AABB
+
+    lda player_y
+    cmp enemy_y,x
+    bcc player_above
+
+    sec
+    sbc enemy_y,x
+    cmp #16
+    bcs no_collision
+
+    sec
+    rts
+
+player_above:
+    lda enemy_y,x
+    sec
+    sbc player_y
+    cmp #16
+    bcs no_collision
+
+    sec
+    rts
+
+
+no_collision:
+    clc
+    rts
+.endproc
+
+.proc enemy_player_coll_check
+    jsr enemy_player_coll_horiz
+    bcc no_collision
+
+    jsr enemy_player_coll_vert
+    bcc no_collision
+
+    lda enemy_collision_state,x
+    bne done ; enemy was already colliding
+
+; first collision
+    lda #1
+    sta enemy_collision_state,x
+
+    lda #1
+    sta player_hit
+
+    jmp done
+
+no_collision:
+    lda #0
+    sta enemy_collision_state,x
+
+done:
+    rts
+
+.endproc
+

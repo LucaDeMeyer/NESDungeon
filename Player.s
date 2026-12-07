@@ -8,6 +8,8 @@
 .import update_room_hud
 .import Check_Door_Tile
 .importzp door_open
+.importzp player_hit
+
 
 .export open_door
 
@@ -110,6 +112,19 @@ frame_br: .byte $11, $13, $15, $17,   $31, $33, $35, $37,   $51, $53, $55, $57
     jsr check_door_exit
     jsr update_fireball
     jsr Update_sprite
+
+    lda player_hit
+    beq no_damage
+
+    lda #0
+    sta player_hit
+
+    lda player_health
+    sbc #1
+    sta player_health
+
+
+no_damage:
 
     lda gamepad
     and #PAD_B

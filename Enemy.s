@@ -6,7 +6,7 @@
 .import Set_Collison_Map
 .import Check_Solid_Tile
 
-MAX_ENEMIES = 4 ; the amount of enemies in the room with the highest amount of enemies, needed to reserve te memory for that room
+
 
 
 .segment "ZEROPAGE"
