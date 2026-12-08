@@ -100,12 +100,18 @@ enemy_loop:
     cpx current_enemies
     beq done
 
+    ; Is this enemy alive?
+    lda enemy_active,x
+    beq next_enemy
+
     jsr update_enemy
 
     jsr enemy_player_coll_check
 
+next_enemy:
     inx
     jmp enemy_loop
+    
 done:
     lda #1
     sta nmi_ready
