@@ -210,7 +210,7 @@ screen_loop:
     lda #0
     sta door_open
     jsr init_player
-	jsr init_enemy_room1
+	jsr init_enemy_rooms
 
     lda #STATE_PLAYING
     sta game_state

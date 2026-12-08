@@ -6,6 +6,8 @@
 .import Set_Collison_Map
 .import Check_Solid_Tile
 
+.export init_enemy_rooms
+
 
 
 
@@ -25,10 +27,26 @@ temppos_x:         .res MAX_ENEMIES
 temppos_y:         .res MAX_ENEMIES
 
 .segment "CODE"
-.proc init_enemy_room1
+.proc init_enemy_rooms
 
+    lda current_level
 
-    lda #$03
+    cmp #0
+    beq level_1
+
+    cmp #1
+    beq level_2
+
+    cmp #2
+    beq level_3
+
+    cmp #3
+    beq level_4
+
+    jmp done
+
+level_1:
+    lda #$02
     sta current_enemies
 
     ; Enemy 0
@@ -39,7 +57,7 @@ temppos_y:         .res MAX_ENEMIES
     lda #$01
     sta enemy_velocity_x
 
-    lda #$01
+    lda #$00
     sta enemy_velocity_y
 
 
@@ -54,17 +72,63 @@ temppos_y:         .res MAX_ENEMIES
     lda #$01
     sta enemy_velocity_y+1
 
-         ; Enemy 1
-    lda #150
-    sta enemy_x+2
-    sta enemy_y+2
+    rts
+
+level_2:
 
     lda #$01
-    sta enemy_velocity_x+2
+    sta current_enemies
+
+    ; Enemy 0
+    lda #20
+    sta enemy_x
+    sta enemy_y
+
+    lda #$01
+    sta enemy_velocity_x
+
+    lda #$01
+    sta enemy_velocity_y
+
+    rts
+
+level_3:
+
+    lda #$01
+    sta current_enemies
+
+    ; Enemy 0
+    lda #100
+    sta enemy_x
+    sta enemy_y
+
+    lda #$01
+    sta enemy_velocity_x
+
+    lda #$01
+    sta enemy_velocity_y
+
+    rts
+
+level_4:
+
+    lda #$01
+    sta current_enemies
+
+    ; Enemy 0
+    lda #200
+    sta enemy_x
+    sta enemy_y
 
     lda #$00
-    sta enemy_velocity_y+2
+    sta enemy_velocity_x
 
+    lda #$01
+    sta enemy_velocity_y
+
+    rts
+
+done:
     rts
 .endproc
 
