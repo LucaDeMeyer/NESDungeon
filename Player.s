@@ -10,6 +10,8 @@
 .importzp door_open
 .importzp player_hit
 
+.import init_enemy_rooms
+
 
 .export open_door
 .export draw_hearts
@@ -751,6 +753,7 @@ blocked:
     jsr Set_Collison_Map        ; rebuild the collision map for the new level
     jsr load_new_screen         ; draw the new level's screen
     jsr update_room_hud         ; refresh the room/level HUD
+    jsr init_enemy_rooms        ; set the enemies for the new room 
     lda #SFX_LEVEL_SWITCH       ;play sfx
     jsr play_sfx
     rts

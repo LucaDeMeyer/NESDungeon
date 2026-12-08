@@ -11,6 +11,7 @@
 .export Check_Door_Tile
 .exportzp player_hit
 .export enemy_player_coll_check
+.exportzp enemy_collision_state
 
 
 

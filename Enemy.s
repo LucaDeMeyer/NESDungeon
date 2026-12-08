@@ -5,6 +5,8 @@
 .include "Enemy.inc"
 .import Set_Collison_Map
 .import Check_Solid_Tile
+.importzp enemy_collision_state
+.export init_enemy_rooms
 
 
 
@@ -12,6 +14,7 @@
 .segment "ZEROPAGE"
 
 current_enemies:    .res 1 ;this can change each room 
+enemy_active:       .res MAX_ENEMIES ; changes when you kill an enemy 
 enemy_x:            .res MAX_ENEMIES ;enemy X pos
 enemy_y:            .res MAX_ENEMIES ;enemy Y pos
 enemy_speed:        .res MAX_ENEMIES ;enemy speed (if enemies can have different speeds) idk yet
@@ -25,10 +28,26 @@ temppos_x:         .res MAX_ENEMIES
 temppos_y:         .res MAX_ENEMIES
 
 .segment "CODE"
-.proc init_enemy_room1
+.proc init_enemy_rooms
 
+    lda current_level
 
-    lda #$03
+    cmp #0
+    beq level_1
+
+    cmp #1
+    beq level_2
+
+    cmp #2
+    beq level_3
+
+    cmp #3
+    beq level_4
+
+    jmp done
+
+level_1:
+    lda #$02
     sta current_enemies
 
     ; Enemy 0
@@ -39,8 +58,11 @@ temppos_y:         .res MAX_ENEMIES
     lda #$01
     sta enemy_velocity_x
 
-    lda #$01
+    lda #$00
     sta enemy_velocity_y
+
+    lda #1
+    sta enemy_active      ; Enemy 0 is active
 
 
      ; Enemy 1
@@ -54,17 +76,125 @@ temppos_y:         .res MAX_ENEMIES
     lda #$01
     sta enemy_velocity_y+1
 
-         ; Enemy 1
-    lda #150
-    sta enemy_x+2
-    sta enemy_y+2
+    lda #1
+    sta enemy_active+1    ; Enemy 1 is active
+
+    jsr Hide_Unused_Enemies
+    rts
+
+level_2:
 
     lda #$01
-    sta enemy_velocity_x+2
+    sta current_enemies
+
+    ; Enemy 0
+    lda #20
+    sta enemy_x
+    sta enemy_y
+
+    lda #$01
+    sta enemy_velocity_x
+
+    lda #$01
+    sta enemy_velocity_y
+
+    lda #1
+    sta enemy_active      ; Enemy 0 is active
+
+    jsr Hide_Unused_Enemies
+
+    rts
+
+level_3:
+
+    lda #$01
+    sta current_enemies
+
+    ; Enemy 0
+    lda #100
+    sta enemy_x
+    sta enemy_y
+
+    lda #$01
+    sta enemy_velocity_x
+
+    lda #$01
+    sta enemy_velocity_y
+
+    lda #1
+    sta enemy_active      ; Enemy 0 is active
+
+    jsr Hide_Unused_Enemies
+
+    rts
+
+level_4:
+
+    lda #$01
+    sta current_enemies
+
+    ; Enemy 0
+    lda #200
+    sta enemy_x
+    sta enemy_y
 
     lda #$00
-    sta enemy_velocity_y+2
+    sta enemy_velocity_x
 
+    lda #$01
+    sta enemy_velocity_y
+
+    lda #1
+    sta enemy_active      ; Enemy 0 is active
+
+    jsr Hide_Unused_Enemies
+
+
+    rts
+
+done:
+    rts
+.endproc
+
+.proc kill_enemy
+    ; x = enemy index
+
+    lda #0
+    sta enemy_active,x
+    sta enemy_collision_state,x
+
+    ; Hide the enemy's 4 sprites in OAM
+    txa
+    asl
+    asl
+    asl
+    asl
+    clc
+    adc #16
+    tay
+
+    lda #$F0
+    sta oam,y
+    sta oam+4,y
+    sta oam+8,y
+    sta oam+12,y
+
+    rts
+.endproc
+
+.proc Hide_Unused_Enemies
+    ldx current_enemies
+
+loop:
+    cpx #MAX_ENEMIES
+    beq done
+
+    jsr kill_enemy
+
+    inx
+    jmp loop
+
+done:
     rts
 .endproc
 
