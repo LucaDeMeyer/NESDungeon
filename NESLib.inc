@@ -51,7 +51,7 @@ SFX_LEVEL_SWITCH = 2
 ;nametables
 .global   clear_nametable, gamepad_poll
 .globalzp nam_ptr, current_level, NUM_LEVELS, hud_dirty, score, room
-.global level_table_lo, level_table_hi, load_new_screen
+.global level_table_lo, level_table_hi, load_new_screen, show_end_screen, show_game_over
 .globalzp x_check, y_check
 ;audio
 .global play_sfx

@@ -22,9 +22,11 @@ hud_dirty: .res 1
 score:     .res 4       ; [0]=thousands [1]=hundreds [2]=tens [3]=ones, each 0-9
 room:      .res 2 		;[0]=tens [1]=ones
 
-STATE_TITLE   = 0
-STATE_PLAYING = 1
-STATE_PAUSED  = 2
+STATE_TITLE    = 0
+STATE_PLAYING  = 1
+STATE_PAUSED   = 2
+STATE_END      = 3
+STATE_GAMEOVER = 4
 
 .segment "TILES"
 .incbin "main.chr"
@@ -83,10 +85,20 @@ mainloop:
 		jsr update_title
 		jmp done
 not_title:
-	cmp #STATE_PAUSED
-	bne playing
-		jsr update_pause
-		jmp done
+    cmp #STATE_PAUSED
+    bne not_paused
+        jsr update_pause
+        jmp done
+not_paused:
+    cmp #STATE_END
+    bne not_end
+        jsr update_end
+        jmp done
+not_end:
+    cmp #STATE_GAMEOVER
+    bne playing
+        jsr update_game_over
+        jmp done
 playing:
 	lda gamepad
 	and #PAD_SELECT
@@ -156,6 +168,84 @@ hide_sprites:
     and #PAD_START
     beq not_start
         jsr resume_game
+not_start:
+    rts
+.endproc
+
+.proc show_end_screen
+    ldx #0
+    lda #$FF
+hide_sprites:
+    sta oam, x
+    inx
+    inx
+    inx
+    inx
+    bne hide_sprites
+    lda #<endScreen
+    sta nam_ptr
+    lda #>endScreen
+    sta nam_ptr+1
+    jsr load_new_screen
+    lda #STATE_END
+    sta game_state
+    rts
+.endproc
+.proc update_end
+    ldx #0
+    lda #$FF
+hide_sprites:
+    sta oam, x
+    inx
+    inx
+    inx
+    inx
+    bne hide_sprites
+    lda gamepad
+    and #PAD_START
+    beq not_start
+    lda #0
+    sta current_level
+    jsr start_game
+not_start:
+    rts
+.endproc
+
+.proc show_game_over
+    ldx #0
+    lda #$FF
+hide_sprites:
+    sta oam, x
+    inx
+    inx
+    inx
+    inx
+    bne hide_sprites
+    lda #<gameOverScreen
+    sta nam_ptr
+    lda #>gameOverScreen
+    sta nam_ptr+1
+    jsr load_new_screen
+    lda #STATE_GAMEOVER
+    sta game_state
+    rts
+.endproc
+.proc update_game_over
+    ldx #0
+    lda #$FF
+hide_sprites:
+    sta oam, x
+    inx
+    inx
+    inx
+    inx
+    bne hide_sprites
+    lda gamepad
+    and #PAD_START
+    beq not_start
+    lda #0
+    sta current_level
+    jsr start_game
 not_start:
     rts
 .endproc
@@ -323,6 +413,10 @@ screen4_nametable:
 .incbin "Level4.nam"
 pauseScreen:
 .incbin "pauseScreen.nam"
+endScreen:
+.incbin "endScreen.nam"
+gameOverScreen:
+.incbin "gameOverScreen.nam"
 
 NUM_LEVELS = 4 
 

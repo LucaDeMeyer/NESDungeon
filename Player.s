@@ -128,9 +128,13 @@ frame_br: .byte $11, $13, $15, $17,   $31, $33, $35, $37,   $51, $53, $55, $57
 
     lda player_health
     beq no_damage ; if health is already 0, don't subtract more
+    sec
     sbc #1
     sta player_health
-    jsr draw_hearts 
+    bne :+
+        jsr show_game_over
+        jmp no_damage
+:   jsr draw_hearts
 
 no_damage:
 
@@ -731,8 +735,8 @@ blocked:
     lda current_level
     cmp #NUM_LEVELS             ; carry set if current_level >= NUM_LEVELS
     bcc :+                      ; still a valid level -> skip the wrap
-        lda #0                  ; past the last level: wrap to level 0
-        sta current_level
+        jsr show_end_screen     ; show the end screen
+        rts
 :   tax                         ; X = level index (A holds the valid index on both paths)
 
     ; Point nam_ptr at this level's nametable data
