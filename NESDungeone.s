@@ -6,6 +6,7 @@
 .include "Player.inc"
 .include "Enemy.inc"
 .import enemy_player_coll_check
+.import enemy_fb_coll_check
 
  
 .export main
@@ -119,6 +120,7 @@ enemy_loop:
     jsr update_enemy
 
     jsr enemy_player_coll_check
+    jsr enemy_fb_coll_check
 
 next_enemy:
     inx

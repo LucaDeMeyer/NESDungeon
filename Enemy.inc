@@ -8,6 +8,6 @@ MAX_ENEMIES = 4 ; the amount of enemies in the room with the highest amount of e
 
 
 .globalzp enemy_x, enemy_y, current_enemies, enemy_active
-.global   init_enemy_rooms, update_enemy
+.global   init_enemy_rooms, update_enemy, kill_enemy
 
 .endif

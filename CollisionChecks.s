@@ -11,6 +11,7 @@
 .export Check_Door_Tile
 .exportzp player_hit
 .export enemy_player_coll_check
+.export enemy_fb_coll_check
 .exportzp enemy_collision_state
 
 
@@ -190,5 +191,80 @@ no_collision:
 done:
     rts
 
+.endproc
+
+
+.proc enemy_fb_coll_horiz ; using AABB
+    lda fb_x
+    cmp enemy_x,x
+    bcc player_left
+
+    sec
+    sbc enemy_x,x
+    cmp #8
+    bcs no_collision
+
+    sec
+    rts
+
+player_left:
+    lda enemy_x,x
+    sec
+    sbc fb_x
+    cmp #8
+    bcs no_collision
+
+    sec
+    rts
+
+no_collision:
+    clc
+    rts
+.endproc
+
+
+.proc enemy_fb_coll_vert ; using AABB
+    lda fb_y
+    cmp enemy_y,x
+    bcc player_above
+
+    sec
+    sbc enemy_y,x
+    cmp #8
+    bcs no_collision
+
+    sec
+    rts
+
+player_above:
+    lda enemy_y,x
+    sec
+    sbc fb_y
+    cmp #8
+    bcs no_collision
+
+    sec
+    rts
+
+no_collision:
+    clc
+    rts
+.endproc
+
+
+.proc enemy_fb_coll_check
+    jsr enemy_fb_coll_horiz
+    bcc no_collision
+
+    jsr enemy_fb_coll_vert
+    bcc no_collision
+
+    ; Collision detected
+    jsr kill_enemy
+
+    rts
+
+no_collision:
+    rts
 .endproc
 
