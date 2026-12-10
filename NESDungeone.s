@@ -291,7 +291,7 @@ screen_loop:
 	inc nam_ptr+1
 	dex
 	bne screen_loop
-
+    jsr draw_hearts 
 	jsr ppu_update          ; Turn screen back on
 	rts
 .endproc

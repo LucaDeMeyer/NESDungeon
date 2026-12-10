@@ -109,6 +109,7 @@ frame_br: .byte $11, $13, $15, $17,   $31, $33, $35, $37,   $51, $53, $55, $57
 
     jsr Set_Collison_Map
     jsr fb_clear
+    jsr draw_hearts 
     rts
 .endproc
 
@@ -753,7 +754,7 @@ blocked:
     sta player_x
     lda spawn_y, x
     sta player_y
-
+    jsr draw_hearts    
     jsr Set_Collison_Map        ; rebuild the collision map for the new level
     jsr load_new_screen         ; draw the new level's screen
     jsr update_room_hud         ; refresh the room/level HUD
