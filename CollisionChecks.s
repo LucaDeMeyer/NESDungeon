@@ -12,19 +12,22 @@
 .exportzp player_hit
 .export enemy_player_coll_check
 .exportzp enemy_collision_state
+.export Check_Damage_Tile
 
 
 
 
 TILE_DOOR = 2
+TILE_DAMAGE = 3
 
 
 .segment "ZEROPAGE"
 col_ptr:        .res 2 ;current collison map
 col_addr:       .res 2 ;address of the current tile
-door_open: .res 1
+door_open:      .res 1
 enemy_collision_state: .res MAX_ENEMIES
-player_hit: .res 1 
+player_hit:     .res 1 
+damage_tile_collision_state: .res 1
 
 .segment "RODATA"
 .include "RoomCollisionMaps.asm"
@@ -83,6 +86,8 @@ player_hit: .res 1
       ldy #0
     lda (col_addr), y
     beq walkable
+    cmp #TILE_DAMAGE ;allows walking on damage tiles
+    beq walkable 
     cmp #TILE_DOOR
     bne solid
     lda door_open           ; door tile: solid only while closed
@@ -104,6 +109,38 @@ walkable:
     rts
 .endproc
 
+.proc Check_Damage_Tile
+    ; get centere player
+    lda player_y
+    clc
+    adc #8 
+    tay
+    lda player_x
+    clc
+    adc #8
+    ;leave col addr pointing at right tile
+    jsr Check_Solid_Tile
+
+    ldy #0
+    lda (col_addr), y
+    cmp #TILE_DAMAGE
+    bne not_on_damage
+
+    lda damage_tile_collision_state
+    bne done ;no double damage
+
+    ; First frame touching the damage tile
+    lda #1
+    sta damage_tile_collision_state
+    sta player_hit
+    rts
+
+not_on_damage:
+    lda #0
+    sta damage_tile_collision_state
+done:
+    rts
+.endproc
 .proc enemy_player_coll_horiz ;using AABB
     lda player_x
     cmp enemy_x,x
