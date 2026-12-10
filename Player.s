@@ -9,6 +9,7 @@
 .import Check_Door_Tile
 .importzp door_open
 .importzp player_hit
+.import Check_Damage_Tile
 
 .import init_enemy_rooms
 
@@ -117,6 +118,7 @@ frame_br: .byte $11, $13, $15, $17,   $31, $33, $35, $37,   $51, $53, $55, $57
 ;Move and draw the player 
 .proc update_player
     jsr check_input 
+    jsr Check_Damage_Tile
     jsr check_door_exit
     jsr update_fireball
     jsr Update_sprite
