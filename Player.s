@@ -15,6 +15,7 @@
 
 .export open_door
 .export draw_hearts
+
 .segment "ZEROPAGE"
 player_x:       .res 1 ;player X pos
 player_y:       .res 1 ;player Y pos
@@ -754,9 +755,9 @@ blocked:
     sta player_x
     lda spawn_y, x
     sta player_y
-    jsr draw_hearts    
     jsr Set_Collison_Map        ; rebuild the collision map for the new level
     jsr load_new_screen         ; draw the new level's screen
+    jsr draw_hearts  
     jsr update_room_hud         ; refresh the room/level HUD
     jsr init_enemy_rooms        ; set the enemies for the new room 
     lda #SFX_LEVEL_SWITCH       ;play sfx

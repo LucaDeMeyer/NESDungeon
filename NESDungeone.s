@@ -8,7 +8,7 @@
 .import enemy_player_coll_check
 .import enemy_fb_coll_check
 
- 
+.export add_score
 .export main
 .export update_room_hud
 ;*****************************************************************
@@ -259,7 +259,7 @@ not_start:
     lda level_table_hi, x
     sta nam_ptr+1
     jsr load_new_screen
-
+     jsr draw_hearts 
     lda door_open           ; the reload put the closed door art back
     beq door_closed
         jsr draw_open_door
@@ -291,7 +291,6 @@ screen_loop:
 	inc nam_ptr+1
 	dex
 	bne screen_loop
-    jsr draw_hearts 
 	jsr ppu_update          ; Turn screen back on
 	rts
 .endproc

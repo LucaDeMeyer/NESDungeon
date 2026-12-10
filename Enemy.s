@@ -6,6 +6,7 @@
 .import Set_Collison_Map
 .import Check_Solid_Tile
 .importzp enemy_collision_state
+.import add_score
 .export init_enemy_rooms
 
 
@@ -26,6 +27,8 @@ enemy_velocity_y: .res MAX_ENEMIES
 
 temppos_x:         .res MAX_ENEMIES
 temppos_y:         .res MAX_ENEMIES
+
+ENEMY_SCORE = 10 
 
 .segment "CODE"
 .proc init_enemy_rooms
@@ -158,6 +161,17 @@ done:
 
 .proc kill_enemy
     ; x = enemy index
+
+ lda enemy_active,x
+    beq skip_score         ; already dead/unused -> no points
+
+    txa
+    pha                     ; add_score clobbers X
+    lda #ENEMY_SCORE
+    jsr add_score
+    pla
+    tax
+skip_score:
 
     lda #0
     sta enemy_active,x
