@@ -110,7 +110,7 @@ run_game:
 	jsr update_player
 	ldx #0
 enemy_loop:
-    cpx current_enemies
+    cpx #MAX_ENEMIES
     beq done
 
     ; Is this enemy alive?
@@ -121,7 +121,6 @@ enemy_loop:
 
     jsr enemy_player_coll_check
     jsr enemy_fb_coll_check
-
 next_enemy:
     inx
     jmp enemy_loop

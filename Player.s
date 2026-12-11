@@ -141,12 +141,6 @@ frame_br: .byte $11, $13, $15, $17,   $31, $33, $35, $37,   $51, $53, $55, $57
 :   jsr draw_hearts
 
 no_damage:
-
-    lda gamepad
-    and #PAD_B
-    beq :+
-    jsr open_door
-:
     rts
 .endproc
 
@@ -263,7 +257,6 @@ load_level:
     jsr Set_Collison_Map
     jsr load_new_screen
     jsr update_room_hud
-    ; HUD update -> for later :)
 not_select:
 
 skip_movement:              ; <--- We jump here if player_state is 1 (Attacking)

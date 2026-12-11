@@ -7,6 +7,7 @@
 .import Check_Solid_Tile
 .importzp enemy_collision_state
 .import add_score
+.import open_door
 .export init_enemy_rooms
 
 
@@ -162,8 +163,8 @@ done:
 .proc kill_enemy
     ; x = enemy index
 
- lda enemy_active,x
-    beq skip_score         ; already dead/unused -> no points
+    lda enemy_active,x
+    beq skip_kill           ; already dead/unused -> no points, no decrement
 
     txa
     pha                     ; add_score clobbers X
@@ -171,12 +172,28 @@ done:
     jsr add_score
     pla
     tax
-skip_score:
 
     lda #0
     sta enemy_active,x
     sta enemy_collision_state,x
 
+    jsr hide_enemy_oam      ; hide sprites before open_door calls ppu_update
+
+    dec current_enemies
+    bne done
+        txa
+        pha                 ; open_door -> draw_open_door clobbers X
+        jsr open_door
+        pla
+        tax
+done:
+    rts
+
+skip_kill:
+    lda #0
+    sta enemy_active,x
+    sta enemy_collision_state,x
+hide_enemy_oam:
     ; Hide the enemy's 4 sprites in OAM
     txa
     asl
@@ -203,6 +220,8 @@ loop:
     cpx #MAX_ENEMIES
     beq done
 
+    lda #0
+    sta enemy_active,x      ; ensure unused slots skip score and decrement
     jsr kill_enemy
 
     inx
