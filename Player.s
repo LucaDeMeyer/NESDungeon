@@ -21,9 +21,9 @@
 player_x:       .res 1 ;player X pos
 player_y:       .res 1 ;player Y pos
 player_speed:   .res 1 ;player speed
-fb_x:           .res 1
-fb_y:           .res 1
-fb_active:      .res 1 
+fb_x:           .res 1 ;fireball X pos
+fb_y:           .res 1 ;fireball Y pos
+fb_active:      .res 1 ;1 = fireball is active, 0 = not active
 
 temp_x:         .res 1
 temp_y:         .res 1
@@ -33,10 +33,10 @@ ANIM_DELAY = 20             ; game frames to show each animation frame (60 per s
 ANIM_IDLE = 0
 ANIM_WALK = 4
 ANIM_ATTACK = 8
-FB_SPEED = 2
-FB_ANIM_DELAY = 4
-FB_TILE = $60
-FB_OAM  = 16 + 4 * 16
+FB_SPEED = 2                ; pixels fireball moves per frame
+FB_ANIM_DELAY = 4           ; game frames between fireball animation frames
+FB_TILE = $60               ; starting tile ID for fireball animation
+FB_OAM  = 16 + 4 * 16       ; OAM index for fireball sprite
 
 HEART_TILE  = $B0
 HEART_EMPTY = $00
@@ -52,11 +52,11 @@ anim_frame: .res 1          ; current frame within that animation, 0-3
 anim_timer: .res 1          ; game frames until the next animation frame
 
 player_flip:    .res 1 ;0 = facing right, $40 = facing left (OAM flip bit)
-fb_dx: .res 1    ; -1, 0, or +1
-fb_dy: .res 1
-fb_frame: .res 1
-fb_timer: .res 1
-fb_step: .res 1
+fb_dx: .res 1    ; horizontal direction: -1 = left, 0 = none, 1 = right
+fb_dy: .res 1    ; vertical direction: -1 = up, 0 = none, 1 = down
+fb_frame: .res 1 ; current fireball animation frame (0-3)
+fb_timer: .res 1 ; timer counting down to next fireball animation frame
+fb_step: .res 1  ; alternates X/Y movement for diagonal fireballs
 fb_pending: .res 1   ; 1 = waiting for attack animation frame to spawn
 
 player_health:   .res 1  ; Player health
@@ -121,7 +121,7 @@ frame_br: .byte $11, $13, $15, $17,   $31, $33, $35, $37,   $51, $53, $55, $57
     jsr check_input 
     jsr Check_Damage_Tile
     jsr check_door_exit
-    jsr update_fireball
+    jsr update_fireball ; move and draw any active fireball
     jsr Update_sprite
 
     lda player_hit
@@ -229,8 +229,8 @@ not_down:
     lda fb_active
     bne not_a               ; Don't start a fireball if one is already flying
         lda #1
-        sta player_state
-        sta fb_pending
+        sta player_state    ; enter attacking state
+        sta fb_pending      ; queue fireball to spawn on specific anim frame
 not_a:
 
     ;Check select to switch to switch level
@@ -240,7 +240,7 @@ not_a:
     lda gamepad_old
     and #PAD_SELECT
     bne not_select ; If held from last frame, don't trigger again
-        jsr fb_clear
+        jsr fb_clear ; clear fireball before level change
         inc current_level
         lda current_level
         cmp #NUM_LEVELS
@@ -381,13 +381,14 @@ write_tiles:
 .endproc
 
 .segment "CODE"
-.proc Fireball_Attack
+.proc Fireball_Attack ; spawn a fireball in the direction the player is facing
     lda #1
-    sta player_state
+    sta player_state ; ensure we stay in attack state
     lda fb_active
-    beq :+ 
+    beq :+           ; if already active, skip spawning
     jmp @done
     :
+    ; Determine direction from held buttons (or facing if none)
     lda #0
     sta fb_dx
     sta fb_dy
@@ -417,26 +418,29 @@ write_tiles:
 @no_up:
     lda fb_dx
     ora fb_dy
-    bne @have_dir
+    bne @have_dir ; at least one direction pressed
+    ; If no direction pressed, use the player's facing direction
     lda player_flip
     bne @face_left
     lda #1
-    sta fb_dx
+    sta fb_dx ; facing right
     jmp @have_dir
 @face_left:
     lda #$FF
-    sta fb_dx
+    sta fb_dx ; facing left
 @have_dir:
     lda fb_active
-    bne @done
+    bne @done ; safety: still active?
+    ; Calculate spawn position based on player position + direction
     lda player_y
     clc
-    adc #4
-    bcs @done
+    adc #4 ; spawn 4 pixels below top edge of player
+    bcs @done ; overflow = off screen, abort
     sta fb_y
     lda fb_dx
     bmi @spawn_left
     beq @spawn_x_center
+    ; Spawn to the right of the player
     lda player_x
     clc
     adc #16
@@ -444,10 +448,11 @@ write_tiles:
     sta fb_x
     jmp @spawn_x_done
 @spawn_left:
+    ; Spawn to the left of the player
     lda player_x
     sec
     sbc #8
-    bcc @done
+    bcc @done ; underflow
     sta fb_x
     jmp @spawn_x_done
     @spawn_x_center:
@@ -457,6 +462,7 @@ write_tiles:
     lda fb_dy
     bmi @spawn_up
     beq @spawn
+    ; Adjust Y for downward shot
     lda fb_y
     clc
     adc #8
@@ -464,6 +470,7 @@ write_tiles:
     sta fb_y
     jmp @spawn
 @spawn_up:
+    ; Adjust Y for upward shot
     lda fb_y
     sec
     sbc #8
@@ -471,11 +478,11 @@ write_tiles:
     sta fb_y
 @spawn:
     lda #1
-    sta fb_active
+    sta fb_active ; mark fireball as active
     lda #SFX_FIREBALL ;play sfx
     jsr play_sfx
     lda #0
-    sta fb_frame
+    sta fb_frame ; start at first animation frame
     sta fb_timer
 @done:
     rts
@@ -484,7 +491,7 @@ write_tiles:
     lda #0
     sta fb_active
     sta fb_pending
-    lda #255
+    lda #255 ; hide the fireball sprite
     sta oam+FB_OAM
     rts
 .endproc
@@ -492,8 +499,9 @@ write_tiles:
 .proc update_fireball
     lda fb_active
     bne :+
-    jmp @hide
+    jmp @hide ; not active -> make sure it's hidden
     :
+    ; Advance animation timer
     inc fb_timer
     lda fb_timer
     cmp #FB_ANIM_DELAY
@@ -502,9 +510,10 @@ write_tiles:
     sta fb_timer
     inc fb_frame
     lda fb_frame
-    and #3
+    and #3 ; wrap to 0-3
     sta fb_frame
 @move:
+    ; Movement: if both dx and dy set, alternate which axis moves (for diagonal movement)
      lda fb_dx
     beq @move_y
     lda fb_dy
@@ -516,16 +525,17 @@ write_tiles:
 @move_x:
     lda fb_dx
     bmi @move_left
+    ; move right
     lda fb_x
     clc
     adc #FB_SPEED
-    bcs @despawn
+    bcs @despawn ; went off right edge
     sta fb_x
     jmp @hit
 @move_left:
     lda fb_x
     cmp #FB_SPEED
-    bcc @despawn
+    bcc @despawn ; went off left edge
     sbc #FB_SPEED
     sta fb_x
     jmp @hit
@@ -533,6 +543,7 @@ write_tiles:
     lda fb_dy
     beq @hit
     bmi @move_up
+    ; move down
     lda fb_y
     clc
     adc #FB_SPEED
@@ -546,10 +557,12 @@ write_tiles:
     sbc #FB_SPEED
     sta fb_y
 @hit:
+    ; Check for collisions with solid tiles
     ldy fb_y
     lda fb_dx
     beq @y_edge
     bmi @hit_left
+    ; Check right edge of fireball
     lda fb_x
     clc
     adc #7
@@ -559,11 +572,12 @@ write_tiles:
     lda fb_x
 @hit_y:
     jsr Check_Solid_Tile
-    bcs @despawn
+    bcs @despawn ; hit a solid tile -> despawn
 @y_edge:
     lda fb_dy
     beq @draw
     bmi @check_up
+    ; Check bottom edge of fireball
     lda fb_y
     clc
     adc #7
@@ -577,23 +591,24 @@ write_tiles:
     jsr Check_Solid_Tile
     bcs @despawn
 @draw:
+    ; Write fireball sprite to OAM
     lda fb_y
     sta oam+FB_OAM
     lda fb_frame
     clc
-    adc #FB_TILE
+    adc #FB_TILE ; tile ID = base + frame
     sta oam+FB_OAM+1
-    lda #$02
+    lda #$02 ; palette / attributes
     sta oam+FB_OAM+2
     lda fb_x
     sta oam+FB_OAM+3
     rts
 @despawn:
     lda #0
-    sta fb_active
+    sta fb_active ; deactivate
 @hide:
     lda #255
-    sta oam+FB_OAM
+    sta oam+FB_OAM ; hide sprite
     rts
 .endproc
 
