@@ -18,10 +18,10 @@
 .importzp fb_active          ; defined in Fireball.s
 .import fb_pending, fb_clear, update_fireball, Fireball_Attack
 
-.export draw_hearts
+
 .exportzp player_state       ; used by Fireball.s
 .export player_flip          ; used by Fireball.s
-
+.export player_health        ; used by HUD.s
 .segment "ZEROPAGE"
 player_x:       .res 1 ;player X pos
 player_y:       .res 1 ;player Y pos
@@ -504,26 +504,3 @@ blocked:
     rts
 .endproc
 
-.proc draw_hearts
-    jsr ppu_off
-    lda PPU_STATUS           ; reset address latch
-    lda #$20
-    sta PPU_VRAM_ADDRESS2
-    lda #HEART_COL           ; row 0 -> low byte is just the column
-    sta PPU_VRAM_ADDRESS2
-
-    ldx #0                   ; heart index 0..2, left to right
-loop:
-    lda #HEART_EMPTY
-    cpx player_health
-    bcs write                ; index >= health -> empty tile
-    lda #HEART_TILE
-write:
-    sta PPU_VRAM_IO
-    inx
-    cpx #MAX_HEALTH
-    bne loop
-
-    jsr ppu_update
-    rts
-.endproc
