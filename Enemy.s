@@ -243,17 +243,16 @@ done:
     jsr hide_enemy_oam      ; hide sprites before open_door calls ppu_update
 
     dec current_enemies
-    txa
-    pha 
+    txa     ; copy x to a
+    pha     ; save x to stack for later since play sfx clobbers x
     lda #SFX_SCORE ;play sfx
     jsr play_sfx
     lda current_enemies
     bne done
     jsr open_door
  
-   
 done:
-     pla
+    pla
     tax
     rts
 

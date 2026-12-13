@@ -13,16 +13,19 @@
 
 .import init_enemy_rooms
 
-.export open_door
+.import check_door_exit 
+
+.importzp fb_active          ; defined in Fireball.s
+.import fb_pending, fb_clear, update_fireball, Fireball_Attack
+
 .export draw_hearts
+.exportzp player_state       ; used by Fireball.s
+.export player_flip          ; used by Fireball.s
 
 .segment "ZEROPAGE"
 player_x:       .res 1 ;player X pos
 player_y:       .res 1 ;player Y pos
 player_speed:   .res 1 ;player speed
-fb_x:           .res 1 ;fireball X pos
-fb_y:           .res 1 ;fireball Y pos
-fb_active:      .res 1 ;1 = fireball is active, 0 = not active
 
 temp_x:         .res 1
 temp_y:         .res 1
@@ -32,10 +35,6 @@ ANIM_DELAY = 20             ; game frames to show each animation frame (60 per s
 ANIM_IDLE = 0
 ANIM_WALK = 4
 ANIM_ATTACK = 8
-FB_SPEED = 2                ; pixels fireball moves per frame
-FB_ANIM_DELAY = 4           ; game frames between fireball animation frames
-FB_TILE = $60               ; starting tile ID for fireball animation
-FB_OAM  = 16 + 4 * 16       ; OAM index for fireball sprite
 
 HEART_TILE  = $B0
 HEART_EMPTY = $00
@@ -51,13 +50,6 @@ anim_frame: .res 1          ; current frame within that animation, 0-3
 anim_timer: .res 1          ; game frames until the next animation frame
 
 player_flip:    .res 1 ;0 = facing right, $40 = facing left (OAM flip bit)
-fb_dx: .res 1    ; horizontal direction: -1 = left, 0 = none, 1 = right
-fb_dy: .res 1    ; vertical direction: -1 = up, 0 = none, 1 = down
-fb_frame: .res 1 ; current fireball animation frame (0-3)
-fb_timer: .res 1 ; timer counting down to next fireball animation frame
-fb_step: .res 1  ; alternates X/Y movement for diagonal fireballs
-fb_pending: .res 1   ; 1 = waiting for attack animation frame to spawn
-
 player_health:   .res 1  ; Player health
 
 .segment "RODATA"
@@ -385,238 +377,6 @@ write_tiles:
     rts
 .endproc
 
-.segment "CODE"
-.proc Fireball_Attack ; spawn a fireball in the direction the player is facing
-    lda #1
-    sta player_state ; ensure we stay in attack state
-    lda fb_active
-    beq :+           ; if already active, skip spawning
-    jmp @done
-    :
-    ; Determine direction from held buttons (or facing if none)
-    lda #0
-    sta fb_dx
-    sta fb_dy
-    lda gamepad
-    and #PAD_R
-    beq @no_right
-    lda #1
-    sta fb_dx
-@no_right:
-    lda gamepad
-    and #PAD_L
-    beq @no_left
-    lda #$FF
-    sta fb_dx
-@no_left:
-    lda gamepad
-    and #PAD_D
-    beq @no_down
-    lda #1
-    sta fb_dy
-@no_down:
-    lda gamepad
-    and #PAD_U
-    beq @no_up
-    lda #$FF
-    sta fb_dy
-@no_up:
-    lda fb_dx
-    ora fb_dy
-    bne @have_dir ; at least one direction pressed
-    ; If no direction pressed, use the player's facing direction
-    lda player_flip
-    bne @face_left
-    lda #1
-    sta fb_dx ; facing right
-    jmp @have_dir
-@face_left:
-    lda #$FF
-    sta fb_dx ; facing left
-@have_dir:
-    lda fb_active
-    bne @done ; safety: still active?
-    ; Calculate spawn position based on player position + direction
-    lda player_y
-    clc
-    adc #4 ; spawn 4 pixels below top edge of player
-    bcs @done ; overflow = off screen, abort
-    sta fb_y
-    lda fb_dx
-    bmi @spawn_left
-    beq @spawn_x_center
-    ; Spawn to the right of the player
-    lda player_x
-    clc
-    adc #16
-    bcs @done
-    sta fb_x
-    jmp @spawn_x_done
-@spawn_left:
-    ; Spawn to the left of the player
-    lda player_x
-    sec
-    sbc #8
-    bcc @done ; underflow
-    sta fb_x
-    jmp @spawn_x_done
-    @spawn_x_center:
-    lda player_x
-    sta fb_x
-@spawn_x_done:
-    lda fb_dy
-    bmi @spawn_up
-    beq @spawn
-    ; Adjust Y for downward shot
-    lda fb_y
-    clc
-    adc #8
-    bcs @done
-    sta fb_y
-    jmp @spawn
-@spawn_up:
-    ; Adjust Y for upward shot
-    lda fb_y
-    sec
-    sbc #8
-    bcc @done
-    sta fb_y
-@spawn:
-    lda #1
-    sta fb_active ; mark fireball as active
-    lda #SFX_FIREBALL ;play sfx
-    jsr play_sfx
-    lda #0
-    sta fb_frame ; start at first animation frame
-    sta fb_timer
-@done:
-    rts
-.endproc
-.proc fb_clear
-    lda #0
-    sta fb_active
-    sta fb_pending
-    lda #255 ; hide the fireball sprite
-    sta oam+FB_OAM
-    rts
-.endproc
-
-.proc update_fireball
-    lda fb_active
-    bne :+
-    jmp @hide ; not active -> make sure it's hidden
-    :
-    ; Advance animation timer
-    inc fb_timer
-    lda fb_timer
-    cmp #FB_ANIM_DELAY
-    bcc @move
-    lda #0
-    sta fb_timer
-    inc fb_frame
-    lda fb_frame
-    and #3 ; wrap to 0-3
-    sta fb_frame
-@move:
-    ; Movement: if both dx and dy set, alternate which axis moves (for diagonal movement)
-     lda fb_dx
-    beq @move_y
-    lda fb_dy
-    beq @move_x
-    lda fb_step
-    eor #1
-    sta fb_step
-    bne @move_y
-@move_x:
-    lda fb_dx
-    bmi @move_left
-    ; move right
-    lda fb_x
-    clc
-    adc #FB_SPEED
-    bcs @despawn ; went off right edge
-    sta fb_x
-    jmp @hit
-@move_left:
-    lda fb_x
-    cmp #FB_SPEED
-    bcc @despawn ; went off left edge
-    sbc #FB_SPEED
-    sta fb_x
-    jmp @hit
-@move_y:
-    lda fb_dy
-    beq @hit
-    bmi @move_up
-    ; move down
-    lda fb_y
-    clc
-    adc #FB_SPEED
-    bcs @despawn
-    sta fb_y
-    jmp @hit
-@move_up:
-    lda fb_y
-    cmp #FB_SPEED
-    bcc @despawn
-    sbc #FB_SPEED
-    sta fb_y
-@hit:
-    ; Check for collisions with solid tiles
-    ldy fb_y
-    lda fb_dx
-    beq @y_edge
-    bmi @hit_left
-    ; Check right edge of fireball
-    lda fb_x
-    clc
-    adc #7
-    bcs @despawn
-    jmp @hit_y
-@hit_left:
-    lda fb_x
-@hit_y:
-    jsr Check_Solid_Tile
-    bcs @despawn ; hit a solid tile -> despawn
-@y_edge:
-    lda fb_dy
-    beq @draw
-    bmi @check_up
-    ; Check bottom edge of fireball
-    lda fb_y
-    clc
-    adc #7
-    bcs @despawn
-    tay
-    jmp @check_y
-@check_up:
-    ldy fb_y
-@check_y:
-    lda fb_x
-    jsr Check_Solid_Tile
-    bcs @despawn
-@draw:
-    ; Write fireball sprite to OAM
-    lda fb_y
-    sta oam+FB_OAM
-    lda fb_frame
-    clc
-    adc #FB_TILE ; tile ID = base + frame
-    sta oam+FB_OAM+1
-    lda #$02 ; palette / attributes
-    sta oam+FB_OAM+2
-    lda fb_x
-    sta oam+FB_OAM+3
-    rts
-@despawn:
-    lda #0
-    sta fb_active ; deactivate
-@hide:
-    lda #255
-    sta oam+FB_OAM ; hide sprite
-    rts
-.endproc
-
 ; Checks top-right (X+15, Y), middle-right (X+15, Y+7), and bottom-right (X+15, Y+15)
 .segment "CODE"
 .proc Check_Right_Solid
@@ -743,91 +503,6 @@ blocked:
 blocked:
     rts
 .endproc
-
-
-.proc next_level
-    jsr fb_clear                ; remove any live fireball so it doesn't carry over
-
-    inc current_level           ; go to the next level
-    lda current_level
-    cmp #NUM_LEVELS             ; carry set if current_level >= NUM_LEVELS
-    bcc :+                      ; still a valid level -> skip the wrap
-        jsr show_end_screen     ; show the end screen
-        rts
-:   tax                         ; X = level index (A holds the valid index on both paths)
-
-    ; Point nam_ptr at this level's nametable data
-    lda level_table_lo, x
-    sta nam_ptr
-    lda level_table_hi, x
-    sta nam_ptr+1
-
-    lda #0
-    sta door_open               ; door starts closed on every new level
-
-    ; Put the player at this level's spawn position
-    lda spawn_x, x
-    sta player_x
-    lda spawn_y, x
-    sta player_y
-    jsr Set_Collison_Map        ; rebuild the collision map for the new level
-    jsr load_new_screen         ; draw the new level's screen
-    jsr draw_hearts  
-    jsr update_room_hud         ; refresh the room/level HUD
-    jsr init_enemy_rooms        ; set the enemies for the new room 
-    lda #SFX_LEVEL_SWITCH       ;play sfx
-    jsr play_sfx
-    rts
-.endproc
-
-.proc open_door
-    lda door_open
-    bne done                    ; already open -> nothing to do
-    lda #1
-    sta door_open               ; set the flag so check_door_exit becomes active
-    jsr draw_open_door          ; swap the door tiles on screen
-done:
-    rts
-.endproc
-
-.proc draw_open_door
-    jsr ppu_off                 ; disable rendering so VRAM can be written safely
-    ldx current_level           ; X = level index, used to look up the door column
-
-    lda PPU_STATUS              ; read to reset the PPU address latch
-    lda #$20                    ; high byte of nametable 0 ($2000)
-    sta PPU_VRAM_ADDRESS2
-    lda door_col, x             ; door's tile column for this level
-    clc
-    adc #$20                    ; +$20 = one row down (32 tiles per row) -> row 1
-    sta PPU_VRAM_ADDRESS2       ; low byte: address is now $2000 + 32 + door column
-
-    ldx #DOOR_WIDTH             ; number of tiles the door spans
-    lda #DOOR_OPEN_TILE         ; tile index of the open door
-tile:
-    sta PPU_VRAM_IO             ; write one tile (the address auto-increments)
-    dex
-    bne tile                    ; repeat for the full door width
-
-    jsr ppu_update              ; re-enable rendering / apply the update
-    rts
-.endproc
-
-.proc check_door_exit
-    lda door_open
-    beq done                    ; door still closed -> can't exit
-
-    ldy player_y                ; Y = player's top edge (enters row 1 once y < 16)
-    lda player_x
-    clc
-    adc #8                      ; A = player_x + 8, the horizontal centre of the sprite
-    jsr Check_Door_Tile         ; A = x, Y = y; carry set if that point is a door tile
-    bcc done                    ; not on the door -> no exit
-    jsr next_level              ; player reached the open door -> next level
-done:
-    rts
-.endproc
-
 
 .proc draw_hearts
     jsr ppu_off
