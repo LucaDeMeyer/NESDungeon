@@ -37,6 +37,7 @@ ANIM_DELAY = 20             ; game frames to show each animation frame (60 per s
 
 .segment "BSS"
 
+temp_frame_index:  .res 1
 
 anim_frame: .res MAX_ENEMIES          ; current frame within that animation, 0-3
 anim_timer: .res MAX_ENEMIES          ; game frames until the next animation frame
@@ -47,11 +48,14 @@ enemy_flip:    .res MAX_ENEMIES ;0 = facing right, $40 = facing left (OAM flip b
 
 
 ; tile ID of each of the 4 sprites, per animation frame
-            ;bouncing enemy                 
-frame_tl: .byte $70, $72, $74, $76
-frame_tr: .byte $71, $73, $75, $77
-frame_bl: .byte $80, $82, $84, $86
-frame_br: .byte $81, $83, $85, $87
+            ;bouncing enemy                           vampire
+frame_tl: .byte $70, $72, $74, $76,     $90, $92, $94, $96, $98, $9A, $9C, $9E
+frame_tr: .byte $71, $73, $75, $77,     $91, $93, $95, $97, $99, $9B, $9D, $9F
+frame_bl: .byte $80, $82, $84, $86,     $A0, $A2, $A4, $A6, $A8, $AA, $AC, $AE
+frame_br: .byte $81, $83, $85, $87,     $A1, $A3, $A5, $A7, $A9, $AB, $AD, $AF
+
+
+frame_offset:      .byte 4, 0       ; Vampire = 4, skull = 0
 
 
 .segment "CODE"
@@ -84,8 +88,10 @@ level_1:
     sta current_enemies
 
     ; Enemy 0
-    lda #100
+    lda #200
     sta enemy_x
+
+    lda #100
     sta enemy_y
 
     lda #$01
@@ -136,7 +142,7 @@ level_1:
 
 level_2:
 
-    lda #$01
+    lda #$02
     sta current_enemies
 
     ; Enemy 0
@@ -161,6 +167,30 @@ level_2:
 
     lda #1
     sta enemy_active      ; Enemy 0 is active
+
+
+         ; Enemy 1
+    lda #150
+    sta enemy_x+1
+    sta enemy_y+1
+
+    lda #$00
+    sta enemy_velocity_x+1
+
+    lda #$01
+    sta enemy_velocity_y+1
+
+    lda #0
+    sta enemy_type+1
+
+    lda #0
+    sta anim_frame+1
+
+    lda #ANIM_DELAY
+    sta anim_timer+1
+
+    lda #1
+    sta enemy_active+1    ; Enemy 1 is active
 
     jsr Hide_Unused_Enemies
 
@@ -261,7 +291,7 @@ skip_kill:
     sta enemy_active,x
     sta enemy_collision_state,x
 hide_enemy_oam:
-    ; Hide the enemy's 4 sprites in OAM
+    ; hide enemy 4 sprites in OAM
     txa
     asl
     asl
@@ -300,7 +330,7 @@ done:
 
 .proc Update_Enemy_Position
 
-    ; Calculate OAM offset: 16 + (enemy index * 16)
+    ; calculate OAM offset: 16 + (enemy index * 16) because sprinte is 4 8*8 tiles so 16
     txa
     asl
     asl
@@ -311,15 +341,15 @@ done:
     tay  
 
 
-    ; Store enemy Y position
+    ; store enemy y pos
     lda enemy_y,x
     sta temppos_y
 
-    ; Store enemy X position
+    ; store enemy x pos
     lda enemy_x,x
     sta temppos_x
 
-    ; Update Y coordinates (4 sprites)
+    ; update y coordinates
     lda temppos_y
     sta oam,y
     sta oam+4,y
@@ -329,7 +359,7 @@ done:
     sta oam+8,y
     sta oam+12,y
 
-    ; Update X coordinates (4 sprites)
+    ; Update x coord
     lda temppos_x
     sta oam+3,y
     sta oam+11,y
@@ -346,7 +376,7 @@ done:
 .segment "CODE"
 .proc write_enemy_tiles
 
-    ; Calculate OAM offset for this enemy
+    ; calculate OAM offset
     txa
     asl
     asl
@@ -356,63 +386,76 @@ done:
     adc #16
     sta temp_oam_offset
 
+   ; calculate frame table index
+    lda enemy_type,x
+    tay
+    lda frame_offset,y
+    clc
+    adc anim_frame,x
+    sta temp_frame_index
 
+    ; check if enemy facing left
     lda enemy_flip,x
-    beq facing_right
+    bne facing_left
 
-facing_left:
-    ; Swap left and right tiles
-    ldy anim_frame,x
-    lda frame_tr,y
+
+facing_right:
+
+ ; topleft
+    ldy temp_frame_index
+    lda frame_tl,y
     ldy temp_oam_offset
     sta oam+1,y
 
-    ldy anim_frame,x
-    lda frame_tl,y
+    ; top right
+    ldy temp_frame_index
+    lda frame_tr,y
     ldy temp_oam_offset
     sta oam+5,y
 
-    ldy anim_frame,x
-    lda frame_br,y
+    ; bottom left
+    ldy temp_frame_index
+    lda frame_bl,y
     ldy temp_oam_offset
     sta oam+9,y
 
-    ldy anim_frame,x
-    lda frame_bl,y
+    ; bottom  right
+    ldy temp_frame_index
+    lda frame_br,y
     ldy temp_oam_offset
     sta oam+13,y
+
+
 
     jmp write_flip
 
 
-facing_right:
-    ; Get current animation frame
-
-    ; Top-left
-    ldy anim_frame,x
-    lda frame_tl,y
+facing_left:
+  ; top left becomes top right
+    ldy temp_frame_index
+    lda frame_tr,y
     ldy temp_oam_offset
     sta oam+1,y
 
-    ; Top-right
-    ldy anim_frame,x
-    lda frame_tr,y
+    ; top right becomes top left
+    ldy temp_frame_index
+    lda frame_tl,y
     ldy temp_oam_offset
     sta oam+5,y
 
-    ; Bottom-left
-    ldy anim_frame,x
-    lda frame_bl,y
+  ; bottom left becomes bottom right
+    ldy temp_frame_index
+    lda frame_br,y
     ldy temp_oam_offset
     sta oam+9,y
 
-    ; Bottom-right
-    ldy anim_frame,x
-    lda frame_br,y
+    ; top bottom becomes bottom left
+    ldy temp_frame_index
+    lda frame_bl,y
     ldy temp_oam_offset
     sta oam+13,y
 
-write_flip:
+write_flip: ;for when the nemy hits a wall
     ldy temp_oam_offset
     lda enemy_flip,x
     sta oam+2,y
