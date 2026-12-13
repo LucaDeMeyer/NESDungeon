@@ -16,6 +16,7 @@
 .segment "ZEROPAGE"
 
 current_enemies:    .res 1 ;this can change each room 
+enemy_type:         .res MAX_ENEMIES ;needed for the sprites bouncing enemy and vampire
 enemy_active:       .res MAX_ENEMIES ; changes when you kill an enemy 
 enemy_x:            .res MAX_ENEMIES ;enemy X pos
 enemy_y:            .res MAX_ENEMIES ;enemy Y pos
@@ -28,27 +29,55 @@ enemy_velocity_y: .res MAX_ENEMIES
 
 temppos_x:         .res MAX_ENEMIES
 temppos_y:         .res MAX_ENEMIES
+temp_oam_offset:   .res MAX_ENEMIES
 
 ENEMY_SCORE = 10 
+
+ANIM_DELAY = 20             ; game frames to show each animation frame (60 per second / 20 = 3 anim fps)
+
+.segment "BSS"
+
+
+anim_frame: .res MAX_ENEMIES          ; current frame within that animation, 0-3
+anim_timer: .res MAX_ENEMIES          ; game frames until the next animation frame
+
+enemy_flip:    .res MAX_ENEMIES ;0 = facing right, $40 = facing left (OAM flip bit)
+
+.segment "RODATA"
+
+
+; tile ID of each of the 4 sprites, per animation frame
+            ;bouncing enemy                 
+frame_tl: .byte $70, $72, $74, $76
+frame_tr: .byte $71, $73, $75, $77
+frame_bl: .byte $80, $82, $84, $86
+frame_br: .byte $81, $83, $85, $87
+
 
 .segment "CODE"
 .proc init_enemy_rooms
 
-    lda current_level
+cmp #0
+bne check_level_2
+jmp level_1
 
-    cmp #0
-    beq level_1
+check_level_2:
+cmp #1
+bne check_level_3
+jmp level_2
 
-    cmp #1
-    beq level_2
+check_level_3:
+cmp #2
+bne check_level_4
+jmp level_3
 
-    cmp #2
-    beq level_3
+check_level_4:
+cmp #3
+bne invalid_level
+jmp level_4
 
-    cmp #3
-    beq level_4
-
-    jmp done
+invalid_level:
+jmp done
 
 level_1:
     lda #$02
@@ -65,6 +94,15 @@ level_1:
     lda #$00
     sta enemy_velocity_y
 
+    lda #0
+    sta enemy_type
+
+    lda #0
+    sta anim_frame
+
+    lda #ANIM_DELAY
+    sta anim_timer
+
     lda #1
     sta enemy_active      ; Enemy 0 is active
 
@@ -80,8 +118,18 @@ level_1:
     lda #$01
     sta enemy_velocity_y+1
 
+    lda #0
+    sta enemy_type+1
+
+    lda #0
+    sta anim_frame+1
+
+    lda #ANIM_DELAY
+    sta anim_timer+1
+
     lda #1
     sta enemy_active+1    ; Enemy 1 is active
+
 
     jsr Hide_Unused_Enemies
     rts
@@ -101,6 +149,15 @@ level_2:
 
     lda #$01
     sta enemy_velocity_y
+
+    lda #1
+    sta enemy_type
+
+    lda #0
+    sta anim_frame
+
+    lda #ANIM_DELAY
+    sta anim_timer
 
     lda #1
     sta enemy_active      ; Enemy 0 is active
@@ -126,6 +183,9 @@ level_3:
     sta enemy_velocity_y
 
     lda #1
+    sta enemy_type
+
+    lda #1
     sta enemy_active      ; Enemy 0 is active
 
     jsr Hide_Unused_Enemies
@@ -147,6 +207,9 @@ level_4:
 
     lda #$01
     sta enemy_velocity_y
+
+    lda #0
+    sta enemy_type
 
     lda #1
     sta enemy_active      ; Enemy 0 is active
@@ -282,7 +345,7 @@ done:
 .segment "CODE"
 .proc write_enemy_tiles
 
-    ; Calculate OAM offset
+    ; Calculate OAM offset for this enemy
     txa
     asl
     asl
@@ -290,22 +353,120 @@ done:
     asl
     clc
     adc #16
-    tay
+    sta temp_oam_offset
 
-    lda #$00
-    sta oam+1,y    ; top-left
 
-    lda #$01
-    sta oam+5,y    ; top-right
+    lda enemy_flip,x
+    beq facing_right
 
-    lda #$10
-    sta oam+9,y     ; bottom-left
+facing_left:
+    ; Swap left and right tiles
+    ldy anim_frame,x
+    lda frame_tr,y
+    ldy temp_oam_offset
+    sta oam+1,y
 
-    lda #$11
-    sta oam+13,y   ; bottom-right
+    ldy anim_frame,x
+    lda frame_tl,y
+    ldy temp_oam_offset
+    sta oam+5,y
+
+    ldy anim_frame,x
+    lda frame_br,y
+    ldy temp_oam_offset
+    sta oam+9,y
+
+    ldy anim_frame,x
+    lda frame_bl,y
+    ldy temp_oam_offset
+    sta oam+13,y
+
+    jmp write_flip
+
+
+facing_right:
+    ; Get current animation frame
+
+    ; Top-left
+    ldy anim_frame,x
+    lda frame_tl,y
+    ldy temp_oam_offset
+    sta oam+1,y
+
+    ; Top-right
+    ldy anim_frame,x
+    lda frame_tr,y
+    ldy temp_oam_offset
+    sta oam+5,y
+
+    ; Bottom-left
+    ldy anim_frame,x
+    lda frame_bl,y
+    ldy temp_oam_offset
+    sta oam+9,y
+
+    ; Bottom-right
+    ldy anim_frame,x
+    lda frame_br,y
+    ldy temp_oam_offset
+    sta oam+13,y
+
+write_flip:
+    ldy temp_oam_offset
+    lda enemy_flip,x
+    sta oam+2,y
+    sta oam+6,y
+    sta oam+10,y
+    sta oam+14,y
 
     rts
+
 .endproc
+
+.proc Update_Enemy_Animation
+
+    lda anim_timer,x
+    beq next_frame
+
+    dec anim_timer,x
+    rts
+
+next_frame:
+    lda #ANIM_DELAY
+    sta anim_timer,x
+
+    inc anim_frame,x
+
+    lda anim_frame,x
+    cmp #4
+    bcc done
+
+    lda #0
+    sta anim_frame,x
+
+done:
+    rts
+.endproc
+
+.proc Update_Enemy_Flip
+    lda enemy_velocity_x,x
+    beq done            ; No horizontal movement
+
+    bmi facing_left     ; Negative speed = moving left
+
+facing_right:
+    lda #$00
+    sta enemy_flip,x
+    rts
+
+facing_left:
+    lda #$40
+    sta enemy_flip,x
+
+done:
+    rts
+.endproc
+
 
 .segment "CODE"
 .proc update_enemy
@@ -394,6 +555,8 @@ moving_up:
 
 draw_enemy:
     ; Update sprite position and tiles
+    jsr Update_Enemy_Flip
+    jsr Update_Enemy_Animation
     jsr Update_Enemy_Position
     jsr write_enemy_tiles
     rts
