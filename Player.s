@@ -130,6 +130,7 @@ frame_br: .byte $11, $13, $15, $17,   $31, $33, $35, $37,   $51, $53, $55, $57
         lda #SFX_GAME_OVER ;play sfx
         jsr play_sfx
         lda #0
+        jsr fb_clear
         jsr show_game_over
         jmp no_damage
 :   lda #SFX_DEATH ;play sfx

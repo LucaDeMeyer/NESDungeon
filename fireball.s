@@ -141,6 +141,8 @@ fb_pending: .res 1   ; 1 = waiting for attack animation frame to spawn
     lda #0
     sta fb_active
     sta fb_pending
+    sta fb_x
+    sta fb_y
     lda #255 ; hide the fireball sprite
     sta oam+FB_OAM
     rts
@@ -254,8 +256,8 @@ fb_pending: .res 1   ; 1 = waiting for attack animation frame to spawn
     sta oam+FB_OAM+3
     rts
 @despawn:
-    lda #0
-    sta fb_active ; deactivate
+    jsr fb_clear
+    rts
 @hide:
     lda #255
     sta oam+FB_OAM ; hide sprite
