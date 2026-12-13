@@ -13,7 +13,6 @@
 
 .import init_enemy_rooms
 
-
 .export open_door
 .export draw_hearts
 

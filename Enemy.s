@@ -243,16 +243,18 @@ done:
     jsr hide_enemy_oam      ; hide sprites before open_door calls ppu_update
 
     dec current_enemies
+    txa
+    pha 
     lda #SFX_SCORE ;play sfx
     jsr play_sfx
-    lda #0
+    lda current_enemies
     bne done
-        txa
-        pha                 ; open_door -> draw_open_door clobbers X
-        jsr open_door
-        pla
-        tax
+    jsr open_door
+ 
+   
 done:
+     pla
+    tax
     rts
 
 skip_kill:
