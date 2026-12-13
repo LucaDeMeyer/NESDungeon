@@ -290,6 +290,9 @@ no_collision:
 
 
 .proc enemy_fb_coll_check
+    lda fb_active
+    beq no_collision
+    
     jsr enemy_fb_coll_horiz
     bcc no_collision
 
