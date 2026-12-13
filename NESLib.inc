@@ -40,6 +40,8 @@ DIGIT_BASE = $C2
 SFX_FIREBALL = 0
 SFX_SCORE = 1
 SFX_LEVEL_SWITCH = 2
+SFX_DEATH = 3
+SFX_GAME_OVER = 4
 
 ;*****************************************************************
 ; Shared symbols defined in NESLib.s
@@ -56,6 +58,7 @@ SFX_LEVEL_SWITCH = 2
 ;audio
 .global play_sfx
 .global sounds
+.global music_data_
 .global famistudio_init, famistudio_sfx_init, famistudio_sfx_play, famistudio_update
-
+.global famistudio_music_play, famistudio_music_stop
 .endif

@@ -136,9 +136,15 @@ frame_br: .byte $11, $13, $15, $17,   $31, $33, $35, $37,   $51, $53, $55, $57
     sbc #1
     sta player_health
     bne :+
+        lda #SFX_GAME_OVER ;play sfx
+        jsr play_sfx
+        lda #0
         jsr show_game_over
         jmp no_damage
-:   jsr draw_hearts
+:   lda #SFX_DEATH ;play sfx
+    jsr play_sfx
+    lda #0
+    jsr draw_hearts
 
 no_damage:
     rts

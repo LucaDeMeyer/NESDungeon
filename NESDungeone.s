@@ -41,13 +41,16 @@ STATE_GAMEOVER = 4
 
     ; intialize audio engine
     lda #0  ;region seclect
-    ldx #<sounds ;dummy music pointer
-    ldy #>sounds
+    ldx #<music_data_
+    ldy #>music_data_
     jsr famistudio_init
 
     ldx #<sounds
     ldy #>sounds
     jsr famistudio_sfx_init
+
+    lda #0
+    jsr famistudio_music_play
 
 	; initialize palette table
 	ldx #0

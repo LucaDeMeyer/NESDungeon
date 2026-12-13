@@ -180,6 +180,9 @@ done:
     jsr hide_enemy_oam      ; hide sprites before open_door calls ppu_update
 
     dec current_enemies
+    lda #SFX_SCORE ;play sfx
+    jsr play_sfx
+    lda #0
     bne done
         txa
         pha                 ; open_door -> draw_open_door clobbers X
