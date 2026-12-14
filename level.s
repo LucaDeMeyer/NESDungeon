@@ -22,6 +22,8 @@
     cmp #NUM_LEVELS             ; carry set if current_level >= NUM_LEVELS
     bcc :+                      ; still a valid level -> skip the wrap
         jsr show_end_screen     ; show the end screen
+        lda #SFX_LEVEL_SWITCH       ; play sfx
+        jsr play_sfx
         rts
 :   tax                         ; X = level index (A holds the valid index on both paths)
 
