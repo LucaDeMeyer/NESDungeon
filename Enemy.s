@@ -16,13 +16,13 @@
 .segment "ZEROPAGE"
 
 current_enemies:    .res 1 ;this can change each room 
-enemy_type:         .res MAX_ENEMIES ;needed for the sprites bouncing enemy and vampire
+enemy_type:         .res MAX_ENEMIES ;needed for the sprites bouncing enemy and vampire, vampire is 0 and skull is 1
 enemy_active:       .res MAX_ENEMIES ; changes when you kill an enemy 
 enemy_x:            .res MAX_ENEMIES ;enemy X pos
 enemy_y:            .res MAX_ENEMIES ;enemy Y pos
 enemy_speed:        .res MAX_ENEMIES ;enemy speed (if enemies can have different speeds) idk yet
-enemy_direction_x:  .res MAX_ENEMIES ; X direction of the enemy movement 
-enemy_direction_y:  .res MAX_ENEMIES ; Y direction of the enemy movement 
+enemy_direction_x:  .res MAX_ENEMIES ; x direction of the enemy movement 
+enemy_direction_y:  .res MAX_ENEMIES ; y direction of the enemy movement 
 
 enemy_velocity_x: .res MAX_ENEMIES
 enemy_velocity_y: .res MAX_ENEMIES
@@ -30,6 +30,7 @@ enemy_velocity_y: .res MAX_ENEMIES
 temppos_x:         .res MAX_ENEMIES
 temppos_y:         .res MAX_ENEMIES
 temp_oam_offset:   .res MAX_ENEMIES
+temp_random:         .res 1
 
 ENEMY_SCORE = 10 
 
@@ -54,12 +55,12 @@ frame_tr: .byte $71, $73, $75, $77,     $91, $93, $95, $97, $99, $9B, $9D, $9F
 frame_bl: .byte $80, $82, $84, $86,     $A0, $A2, $A4, $A6, $A8, $AA, $AC, $AE
 frame_br: .byte $81, $83, $85, $87,     $A1, $A3, $A5, $A7, $A9, $AB, $AD, $AF
 
-
 frame_offset:      .byte 4, 0       ; Vampire = 4, skull = 0
-
 
 .segment "CODE"
 .proc init_enemy_rooms
+
+lda current_level
 
 cmp #0
 bne check_level_2
@@ -87,7 +88,8 @@ level_1:
     lda #$02
     sta current_enemies
 
-    ; Enemy 0
+
+    ; Enemy 1
     lda #200
     sta enemy_x
 
@@ -110,10 +112,10 @@ level_1:
     sta anim_timer
 
     lda #1
-    sta enemy_active      ; Enemy 0 is active
+    sta enemy_active 
 
 
-     ; Enemy 1
+     ; Enemy 2
     lda #150
     sta enemy_x+1
     sta enemy_y+1
@@ -134,18 +136,19 @@ level_1:
     sta anim_timer+1
 
     lda #1
-    sta enemy_active+1    ; Enemy 1 is active
-
+    sta enemy_active+1 
 
     jsr Hide_Unused_Enemies
     rts
 
+
+
 level_2:
 
-    lda #$02
+    lda #$03
     sta current_enemies
 
-    ; Enemy 0
+    ; Enemy 1
     lda #20
     sta enemy_x
     sta enemy_y
@@ -166,12 +169,14 @@ level_2:
     sta anim_timer
 
     lda #1
-    sta enemy_active      ; Enemy 0 is active
+    sta enemy_active 
 
 
-         ; Enemy 1
-    lda #150
+     ; Enemy 2
+    lda #170
     sta enemy_x+1
+
+    lda #150
     sta enemy_y+1
 
     lda #$00
@@ -190,7 +195,32 @@ level_2:
     sta anim_timer+1
 
     lda #1
-    sta enemy_active+1    ; Enemy 1 is active
+    sta enemy_active+1  
+
+         ; Enemy 3
+    lda #140
+    sta enemy_x+2
+
+    lda #90
+    sta enemy_y+2
+
+    lda #$01
+    sta enemy_velocity_x+2
+
+    lda #$00
+    sta enemy_velocity_y+2
+
+    lda #0
+    sta enemy_type+2
+
+    lda #0
+    sta anim_frame+2
+
+    lda #ANIM_DELAY
+    sta anim_timer+2
+
+    lda #1
+    sta enemy_active+2 
 
     jsr Hide_Unused_Enemies
 
@@ -214,6 +244,12 @@ level_3:
 
     lda #1
     sta enemy_type
+
+    lda #0
+    sta anim_frame
+
+    lda #ANIM_DELAY
+    sta anim_timer
 
     lda #1
     sta enemy_active      ; Enemy 0 is active
@@ -240,6 +276,12 @@ level_4:
 
     lda #0
     sta enemy_type
+
+    lda #0
+    sta anim_frame
+
+    lda #ANIM_DELAY
+    sta anim_timer
 
     lda #1
     sta enemy_active      ; Enemy 0 is active
@@ -611,6 +653,14 @@ reverse_y:
     clc
     adc #1
     sta enemy_velocity_y,x
+
+
+
+    lda enemy_type,x     ;  if vampire nothing extra
+    beq done
+
+; if skull random x 
+    jsr radom_x_dir
     rts
 
 reverse_x:
@@ -619,6 +669,15 @@ reverse_x:
     clc
     adc #1
     sta enemy_velocity_x,x
+
+
+    lda enemy_type,x     ;  if vampire nothing extra
+    beq done
+
+; if skull random x 
+    jsr radom_y_dir
+    rts
+done:
     rts
 .endproc
 
@@ -706,3 +765,148 @@ reverse_x:
     rts
 .endproc
 
+
+.proc random_gen ; using Linear Feedback Shift Register
+    lda random_seed
+    asl 
+    bcc no_eor
+    eor #$1D ; exculsive or if carry not 0
+
+no_eor:
+    sta random_seed
+    rts
+.endproc
+
+
+.proc radom_x_dir
+    jsr random_gen
+    and #$0F ; value between 0 and 15
+    sta temp_random
+
+    lda enemy_velocity_x,x
+    beq currently_zero
+
+    bmi currently_negative
+
+
+currently_positive:
+    lda temp_random
+    cmp #10
+    bcc set_positive
+
+    cmp #13
+    bcc set_zero
+
+    ; 13-15: reverse direction
+    lda #$FF
+    sta enemy_velocity_x,x
+    rts
+
+currently_negative:
+    lda temp_random
+    cmp #10
+    bcc set_negative
+
+    cmp #13
+    bcc set_zero
+
+    ; 13-15: reverse direction
+    lda #$01
+    sta enemy_velocity_x,x
+    rts
+
+currently_zero:
+    lda temp_random
+    cmp #6
+    bcc set_positive
+
+    cmp #9
+    bcc set_zero
+
+    ; 9-15: negative direction
+    lda #$FF
+    sta enemy_velocity_x,x
+    rts
+
+set_positive:
+    lda #$01
+    sta enemy_velocity_x,x
+    rts
+
+set_negative:
+    lda #$FF
+    sta enemy_velocity_x,x
+    rts
+
+set_zero:
+    lda #$00
+    sta enemy_velocity_x,x
+    rts
+.endproc
+
+
+.proc radom_y_dir
+    jsr random_gen
+    and #$0F ; value between 0 and 15
+    sta temp_random
+
+    lda enemy_velocity_y,x
+    beq currently_zero
+
+    bmi currently_negative
+
+
+currently_positive:
+    lda temp_random
+    cmp #10
+    bcc set_positive
+
+    cmp #13
+    bcc set_zero
+
+    ; 13-15: reverse direction
+    lda #$FF
+    sta enemy_velocity_y,x
+    rts
+
+currently_negative:
+    lda temp_random
+    cmp #10
+    bcc set_negative
+
+    cmp #13
+    bcc set_zero
+
+    ; 13-15: reverse direction
+    lda #$01
+    sta enemy_velocity_y,x
+    rts
+
+currently_zero:
+    lda temp_random
+    cmp #6
+    bcc set_positive
+
+    cmp #9
+    bcc set_zero
+
+    ; 9-15: negative direction
+    lda #$FF
+    sta enemy_velocity_y,x
+    rts
+
+set_positive:
+    lda #$01
+    sta enemy_velocity_y,x
+    rts
+
+set_negative:
+    lda #$FF
+    sta enemy_velocity_y,x
+    rts
+
+set_zero:
+    lda #$00
+    sta enemy_velocity_y,x
+    rts
+.endproc

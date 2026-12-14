@@ -52,7 +52,7 @@ SFX_GAME_OVER = 4
 .global   ppu_update, ppu_off         ; routines
 ;nametables
 .global   clear_nametable, gamepad_poll
-.globalzp nam_ptr, current_level, NUM_LEVELS, hud_dirty, score, room
+.globalzp nam_ptr, current_level, NUM_LEVELS, hud_dirty, score, room, random_seed
 .global level_table_lo, level_table_hi, load_new_screen, show_end_screen, show_game_over
 .globalzp x_check, y_check
 ;audio

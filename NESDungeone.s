@@ -20,6 +20,7 @@
 nam_ptr: .res 2
 current_level: .res 1
 game_state:    .res 1
+random_seed: .res 1
 
 
 STATE_TITLE    = 0
@@ -50,6 +51,9 @@ STATE_GAMEOVER = 4
 
     lda #0
     jsr famistudio_music_play
+
+    lda #$A7
+    sta random_seed
 
 	; initialize palette table
 	ldx #0
