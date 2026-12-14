@@ -1,4 +1,4 @@
-# Retro console programming Project - 4 guys 1 cartridge
+# NES Dungeon - 4 guys 1 cartridge
 
 ## Participants
   - Yri De Lange
