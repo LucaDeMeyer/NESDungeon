@@ -15,17 +15,16 @@
 
 .segment "ZEROPAGE"
 
-current_enemies:    .res 1 ;this can change each room 
-enemy_type:         .res MAX_ENEMIES ;needed for the sprites bouncing enemy and vampire, vampire is 0 and skull is 1
+current_enemies:    .res 1 ;this can change each room, number of enemies of the room
+enemy_type:         .res MAX_ENEMIES ;needed for the skull and vampire, vampire is 0 and skull is 1
 enemy_active:       .res MAX_ENEMIES ; changes when you kill an enemy 
-enemy_x:            .res MAX_ENEMIES ;enemy X pos
-enemy_y:            .res MAX_ENEMIES ;enemy Y pos
-enemy_speed:        .res MAX_ENEMIES ;enemy speed (if enemies can have different speeds) idk yet
+enemy_x:            .res MAX_ENEMIES ;enemy x pos
+enemy_y:            .res MAX_ENEMIES ;enemy y pos
 enemy_direction_x:  .res MAX_ENEMIES ; x direction of the enemy movement 
 enemy_direction_y:  .res MAX_ENEMIES ; y direction of the enemy movement 
 
-enemy_velocity_x: .res MAX_ENEMIES
-enemy_velocity_y: .res MAX_ENEMIES
+enemy_velocity_x: .res MAX_ENEMIES ;x movement
+enemy_velocity_y: .res MAX_ENEMIES ; y movement
 
 temppos_x:         .res MAX_ENEMIES
 temppos_y:         .res MAX_ENEMIES
@@ -40,7 +39,7 @@ ANIM_DELAY = 20             ; game frames to show each animation frame (60 per s
 
 temp_frame_index:  .res 1
 
-anim_frame: .res MAX_ENEMIES          ; current frame within that animation, 0-3
+anim_frame: .res MAX_ENEMIES          ; current frame within that animation
 anim_timer: .res MAX_ENEMIES          ; game frames until the next animation frame
 
 enemy_flip:    .res MAX_ENEMIES ;0 = facing right, $40 = facing left (OAM flip bit)
@@ -48,7 +47,7 @@ enemy_flip:    .res MAX_ENEMIES ;0 = facing right, $40 = facing left (OAM flip b
 .segment "RODATA"
 
 
-; tile ID of each of the 4 sprites, per animation frame
+; tile ID of each of the  sprites, per animation frame
             ;bouncing enemy                           vampire
 frame_tl: .byte $70, $72, $74, $76,     $90, $92, $94, $96, $98, $9A, $9C, $9E
 frame_tr: .byte $71, $73, $75, $77,     $91, $93, $95, $97, $99, $9B, $9D, $9F
@@ -58,31 +57,31 @@ frame_br: .byte $81, $83, $85, $87,     $A1, $A3, $A5, $A7, $A9, $AB, $AD, $AF
 frame_offset:      .byte 4, 0       ; Vampire = 4, skull = 0
 
 .segment "CODE"
-.proc init_enemy_rooms
+.proc init_enemy_rooms ;called at start and every time the room changes
 
-lda current_level
+    lda current_level
 
-cmp #0
-bne check_level_2
-jmp level_1
+    cmp #0
+    bne check_level_2
+    jmp level_1
 
 check_level_2:
-cmp #1
-bne check_level_3
-jmp level_2
+    cmp #1
+    bne check_level_3
+    jmp level_2
 
 check_level_3:
-cmp #2
-bne check_level_4
-jmp level_3
+    cmp #2
+    bne check_level_4
+    jmp level_3
 
 check_level_4:
-cmp #3
-bne invalid_level
-jmp level_4
+    cmp #3
+    bne invalid_level
+    jmp level_4
 
 invalid_level:
-jmp done
+    jmp done
 
 level_1:
     lda #$02
@@ -228,21 +227,24 @@ level_2:
 
 level_3:
 
-    lda #$01
+    lda #$04
     sta current_enemies
 
-    ; Enemy 0
-    lda #100
+    ; Enemy 1
+    lda #140
     sta enemy_x
+
+
+    lda #60
     sta enemy_y
 
     lda #$01
     sta enemy_velocity_x
 
-    lda #$01
+    lda #$00
     sta enemy_velocity_y
 
-    lda #1
+    lda #0
     sta enemy_type
 
     lda #0
@@ -252,29 +254,106 @@ level_3:
     sta anim_timer
 
     lda #1
-    sta enemy_active      ; Enemy 0 is active
+    sta enemy_active    
+
+     ; Enemy 2
+    lda #130
+    sta enemy_x+1
+
+    lda #120
+    sta enemy_y+1
+
+    lda #$01
+    sta enemy_velocity_x+1
+
+    lda #$01
+    sta enemy_velocity_y+1
+
+    lda #1
+    sta enemy_type+1
+
+    lda #0
+    sta anim_frame+1
+
+    lda #ANIM_DELAY
+    sta anim_timer+1
+
+    lda #1
+    sta enemy_active+1  
+
+         ; Enemy 3
+    lda #20
+    sta enemy_x+2
+
+    lda #40
+    sta enemy_y+2
+
+    lda #$01
+    sta enemy_velocity_x+2
+
+    lda #$01
+    sta enemy_velocity_y+2
+
+    lda #1
+    sta enemy_type+2
+
+    lda #0
+    sta anim_frame+2
+
+    lda #ANIM_DELAY
+    sta anim_timer+2
+
+    lda #1
+    sta enemy_active+2 
+
+             ; Enemy 4
+    lda #140
+    sta enemy_x+3
+
+    lda #140
+    sta enemy_y+3
+
+    lda #$FF
+    sta enemy_velocity_x+3
+
+    lda #$FF
+    sta enemy_velocity_y+3
+
+    lda #1
+    sta enemy_type+3
+
+    lda #0
+    sta anim_frame+3
+
+    lda #ANIM_DELAY
+    sta anim_timer+3
+
+    lda #1
+    sta enemy_active+3 
 
     jsr Hide_Unused_Enemies
 
     rts
 
 level_4:
-
-    lda #$01
+    lda #$04
     sta current_enemies
 
-    ; Enemy 0
-    lda #200
+    ; Enemy 1
+    lda #130
     sta enemy_x
+
+
+    lda #60
     sta enemy_y
 
-    lda #$00
+    lda #$01
     sta enemy_velocity_x
 
-    lda #$01
+    lda #$00
     sta enemy_velocity_y
 
-    lda #0
+    lda #1
     sta enemy_type
 
     lda #0
@@ -284,11 +363,84 @@ level_4:
     sta anim_timer
 
     lda #1
-    sta enemy_active      ; Enemy 0 is active
+    sta enemy_active  
+
+     ; Enemy 2
+    lda #170
+    sta enemy_x+1
+
+    lda #170
+    sta enemy_y+1
+
+    lda #$01
+    sta enemy_velocity_x+1
+
+    lda #$01
+    sta enemy_velocity_y+1
+
+    lda #1
+    sta enemy_type+1
+
+    lda #0
+    sta anim_frame+1
+
+    lda #ANIM_DELAY
+    sta anim_timer+1
+
+    lda #1
+    sta enemy_active+1  
+
+         ; Enemy 3
+    lda #30
+    sta enemy_x+2
+
+    lda #160
+    sta enemy_y+2
+
+    lda #$FF
+    sta enemy_velocity_x+2
+
+    lda #$FF
+    sta enemy_velocity_y+2
+
+    lda #1
+    sta enemy_type+2
+
+    lda #0
+    sta anim_frame+2
+
+    lda #ANIM_DELAY
+    sta anim_timer+2
+
+    lda #1
+    sta enemy_active+2 
+
+             ; Enemy 4
+    lda #80
+    sta enemy_x+3
+
+    lda #140
+    sta enemy_y+3
+
+    lda #$00
+    sta enemy_velocity_x+3
+
+    lda #$01
+    sta enemy_velocity_y+3
+
+    lda #0
+    sta enemy_type+3
+
+    lda #0
+    sta anim_frame+3
+
+    lda #ANIM_DELAY
+    sta anim_timer+3
+
+    lda #1
+    sta enemy_active+3 
 
     jsr Hide_Unused_Enemies
-
-
     rts
 
 done:
@@ -401,7 +553,7 @@ done:
     sta oam+8,y
     sta oam+12,y
 
-    ; Update x coord
+    ; update x coord
     lda temppos_x
     sta oam+3,y
     sta oam+11,y
@@ -514,12 +666,12 @@ write_flip: ;for when the nemy hits a wall
     lda anim_timer,x
     beq next_frame
 
-    dec anim_timer,x
+    dec anim_timer,x ;decrease from 20 
     rts
 
 next_frame:
     lda #ANIM_DELAY
-    sta anim_timer,x
+    sta anim_timer,x ;reset it a at 20
 
     inc anim_frame,x
 
@@ -536,9 +688,9 @@ done:
 
 .proc Update_Enemy_Flip
     lda enemy_velocity_x,x
-    beq done            ; No horizontal movement
+    beq done            ; no horiz movement
 
-    bmi facing_left     ; Negative speed = moving left
+    bmi facing_left     ; negative speed = moving left
 
 facing_right:
     lda #$00
@@ -556,91 +708,92 @@ done:
 
 .segment "CODE"
 .proc update_enemy
-    lda enemy_velocity_x,x
+    lda enemy_velocity_x,x ;x axis first
     beq check_vertical
     
-    ; Apply movement first
+    
+    ; apply movement
     clc
     adc enemy_x,x
     sta enemy_x,x
     
-    ; Now check if this new position is invalid
+    ; check witch direction we go
     lda enemy_velocity_x,x
-    bmi moving_left
+    bmi moving_left  
     
-    ; Moving Right: Check front edge
+    ; moving right: check right
     jsr Check_Right_Solid
-    bcc check_vertical
+    bcc check_vertical ;its ok, go to vert check
     
-    ; Eject Left (Undo)
+    ; undo if wall is hit
     lda enemy_x,x
     sec
     sbc enemy_velocity_x,x
     sta enemy_x,x
     
     
-    ; Reverse direction
+    ; then reverse direction
     jsr reverse_x
     jmp check_vertical
 
 moving_left:
-    ; Moving Left: Check front edge
+    ; moving left, check left
     jsr Check_Left_Solid
-    bcc check_vertical
+    bcc check_vertical ;its ok, go to vert check
     
-    ; Eject Right (Undo)
+    ; undo if wall is hit
     lda enemy_x,x
     clc
-    adc #1 ; assuming speed is 1, or replace with an absolute speed variable
+    adc #1 ; because velocity is 1
     sta enemy_x,x
     
     
-    ; Reverse direction
+    ; reverse direction
     jsr reverse_x
 
 check_vertical:
     lda enemy_velocity_y,x
-    beq draw_enemy
+    beq draw_enemy ;if no vert movement go skip
     
-    ; Apply movement first
+    ; apply movement
     clc
     adc enemy_y,x
     sta enemy_y,x
     
-    ; Now check if this new position is invalid
+    ; check witch direction we go
     lda enemy_velocity_y,x
     bmi moving_up
     
-    ; Moving Down: Check bottom edge
+    ; moving down: check bottom
     jsr Check_Down_Solid
     bcc draw_enemy
     
-    ; Eject Up (Undo)
+    ; undo if wall is hit
     lda enemy_y,x
     sec
     sbc enemy_velocity_y,x
     sta enemy_y,x
     
-    ; Reverse direction
+    ; reverse direction
     jsr reverse_y
     jmp draw_enemy
 
 moving_up:
-    ; Moving Up: Check top edge
+    ; moving up: Check top
     jsr Check_Up_Solid
     bcc draw_enemy
     
-    ; Eject Down (Undo)
+    ; undo if wall is hit
     lda enemy_y,x
     sec
     sbc enemy_velocity_y,x ; velocity is negative, so subtracting moves it down
     sta enemy_y,x
     
-    ; Reverse direction
+    ; reverse direction
     jsr reverse_y
 
 draw_enemy:
-    ; Update sprite position and tiles
+    ; update everything
     jsr Update_Enemy_Flip
     jsr Update_Enemy_Animation
     jsr Update_Enemy_Position
